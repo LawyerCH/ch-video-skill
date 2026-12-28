@@ -14,7 +14,7 @@ Windows PowerShell 用 `npx.cmd skills add LawyerCH/ch-video-skill`。也可以�
 
 ## 使用
 
-从 [SKILL.md](SKILL.md) 开始。做动画时用 `try` 试一段、`cues` 排声音、`deliver` 出三件套，`look` 查画面和声音。口播先 `tts estimate` 看费用/耗时，再选云端或本地。口播见 [voiceover.md](references/voiceover.md)，风格与参考片学习见 [style-spec.md](references/style-spec.md) 和 [replication.md](references/replication.md)，底层命令见 [troubleshooting.md](references/troubleshooting.md)。
+从 [SKILL.md](SKILL.md) 开始。做动画时用 `try` 试一段、`cues` 排声音、`deliver` 出三件套，`look` 查画面和声音。口播先 `tts estimate` 看费用/耗时，再选云端或本地；云端默认女声龙安风悦（`--gender female`）、男声许南川（`--gender male`）。口播见 [voiceover.md](references/voiceover.md)，风格与参考片学习见 [style-spec.md](references/style-spec.md) 和 [replication.md](references/replication.md)，底层命令见 [troubleshooting.md](references/troubleshooting.md)。
 
 - `deliver` 输出 `out/final.mp4`、有声音时的 `out/final.mp3` 与 `out/final.srt`。字幕优先取工程根目录 `subtitles.srt`，否则从页面可见的 `[data-oil-subtitle]` 实时采样；单独导出用 `node kit/ch.mjs subtitles <工程目录>`。
 - 兼容名保留：`~/.oil-video/`、`/__kit__/oil-runtime.js`、`OIL_*` 环境变量、风格协议的 `base_skill: oil-video-v2`。

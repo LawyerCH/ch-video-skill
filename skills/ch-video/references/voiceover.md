@@ -28,12 +28,14 @@
 2. **用户选云端付费后**：
 
    ```bash
-   node kit/ch.mjs tts synthesize 工程目录 --provider cloud --approved --voice <音色> --rate 1.06
+   node kit/ch.mjs tts synthesize 工程目录 --provider cloud --approved --gender female --rate 1.06
    # 用户明确说“以后不用再问”时再加 --remember；撤销：node kit/ch.mjs tts forget
    ```
 
    - `--approved` 只能在用户明确同意本次费用后传入；没有授权时 `--provider cloud` 会返回 `needs-consent`（退出码 2），不调用云端、不扣费。
    - 默认 `--provider auto` 更安全：有授权（本次 `--approved` 或已记住偏好）才走云端；未授权只走本地免费备用；云端失败自动回退本地（`--no-fallback` 可关闭）。
+   - 云端默认音色：女声 `--gender female` → 龙安风悦（`longanfengyue_v3.1`）；男声 `--gender male` → 许南川（`xunanchuan_v3.1`）。不写 `--gender` 或 `--voice` 时默认女声龙安风悦。需要别的音色用 `--voice <音色 ID>`（写 `female` / `male` 作用同 `--gender`）。环境变量可覆盖默认：`CH_VIDEO_CLOUD_VOICE_FEMALE`、`CH_VIDEO_CLOUD_VOICE_MALE`、`CH_VIDEO_CLOUD_VOICE`（通用覆盖）。
+   - 当前 `qwen-audio-3.1-tts-flash` 共 20 个系统音色，官方试听页：<https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list>（每个音色有试听音频可直接播放/下载，页面覆盖多个模型，注意选当前模型支持的那些）。音色必须属于当前模型，不能跨模型混用，否则会报 `InvalidParameter` / `Engine error [411]`。
 3. **免费本地备用**（随时可用，无需确认）：
 
    ```bash
@@ -55,7 +57,8 @@ bl speech synthesize --model qwen-audio-3.1-tts-flash \
   --text-file 工程目录/script.txt --out 工程目录/out/voice-raw.wav
 ```
 
-- 实测女声 `longanlingxin_v3.1` 温暖清楚，`loongbella_v3.1` 干练，男声 `xunanchuan` 沉稳；`--rate 1.06–1.08` 接近短视频口播节奏。
+- 实测女声 `longanlingxin_v3.1`（龙安灵心）温暖清楚，`longanfengyue_v3.1`（龙安风悦，默认女声）自然亲切，`loongbella_v3.1`（Bella）干练；男声 `xunanchuan_v3.1`（许南川，默认男声）沉稳；`--rate 1.06–1.08` 接近短视频口播节奏。
+- 不要用 `xunanchuan`：它不在 `qwen-audio-3.1-tts-flash` 的音色表内，实测会返回 `Engine error [411]: TTS speak operation failed` / HTTP 400。可用音色以 `bl speech synthesize --list-voices --model qwen-audio-3.1-tts-flash` 的当前输出为准，官方试听页见 <https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list>。
 - 用户已给录音或别的配音，直接用他的文件，不要重合成。
 - 合成后不要反复重试；先 `ffprobe` 看时长，语速只微调一次。口播是付费调用，同一工程最多试两次。
 - 云端授权按用户偏好记忆，不跨设备共享；用户没说“以后不用再问”时，每次云端调用都要确认。用户同意后反悔的，运行 `node kit/ch.mjs tts forget` 恢复逐次询问。

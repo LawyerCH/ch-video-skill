@@ -17,7 +17,35 @@ const PRICING = {
   checkedOn: "2026-12-28",
   source: "阿里云百炼模型价格文档；价格可能调整，以百炼控制台为准",
 };
-const DEFAULT_CLOUD_VOICE = process.env.CH_VIDEO_CLOUD_VOICE || "loongbella_v3.1";
+const DEFAULT_CLOUD_GENDER = "female";
+const DEFAULT_CLOUD_VOICES = Object.freeze({
+  female: process.env.CH_VIDEO_CLOUD_VOICE_FEMALE || "longanfengyue_v3.1",
+  male: process.env.CH_VIDEO_CLOUD_VOICE_MALE || "xunanchuan_v3.1",
+});
+function normalizeGender(value) {
+  const v = String(value ?? "").trim().toLowerCase();
+  if (["female", "f", "女", "女声"].includes(v)) return "female";
+  if (["male", "m", "男", "男声"].includes(v)) return "male";
+  return null;
+}
+function defaultCloudVoice(gender = DEFAULT_CLOUD_GENDER) {
+  return DEFAULT_CLOUD_VOICES[gender] || DEFAULT_CLOUD_VOICES.female;
+}
+function resolveCloudVoice(opts = {}) {
+  const rawVoice = typeof opts.voice === "string" ? opts.voice.trim() : "";
+  if (rawVoice) {
+    const alias = normalizeGender(rawVoice);
+    return alias ? defaultCloudVoice(alias) : rawVoice;
+  }
+  const rawGender = opts.gender === undefined ? "" : String(opts.gender).trim();
+  if (rawGender) {
+    const gender = normalizeGender(rawGender);
+    if (!gender) throw new Error(`--gender 只能是 female 或 male（收到 ${opts.gender}）`);
+    return defaultCloudVoice(gender);
+  }
+  if (process.env.CH_VIDEO_CLOUD_VOICE) return process.env.CH_VIDEO_CLOUD_VOICE;
+  return defaultCloudVoice("female");
+}
 const DEFAULT_CLOUD_RATE = 1.06;
 const DEFAULT_LOCAL_RATE = 210;
 const CLOUD_TIME_RANGE = [20, 70];
@@ -25,14 +53,17 @@ const LOCAL_TIME_RANGE = [1, 6];
 
 const HELP = `口播预估与合成（付费前先预估，用户确认后再调用云端）
 
-  node kit/ch.mjs tts estimate <工程目录> [--script <文件>] [--rate 1.06] [--voice <云端音色>] [--json]
+  node kit/ch.mjs tts estimate <工程目录> [--script <文件>] [--rate 1.06] [--gender female|male] [--voice <云端音色>] [--json]
       读 script.txt，给出云端百炼 TTS 的预估费用、预计耗时，以及免费本地备用方案。
       默认输出给人看的文字；加 --json 输出 JSON。
 
   node kit/ch.mjs tts synthesize <工程目录> [--provider auto|cloud|local]
-        [--approved] [--remember] [--voice <云端音色>] [--rate 1.06]
+        [--approved] [--remember] [--gender female|male] [--voice <云端音色>] [--rate 1.06]
         [--script <文件>] [--out voice.wav] [--local-voice <音色>] [--local-rate 210]
         [--no-fallback]
+      云端默认音色：女声 --gender female = 龙安风悦 longanfengyue_v3.1；男声 --gender male = 许南川 xunanchuan_v3.1。
+      不写 --gender 或 --voice 时默认女声龙安风悦；--voice 可直接填音色 ID（也可写 female / male）。
+      环境变量可覆盖：CH_VIDEO_CLOUD_VOICE_FEMALE、CH_VIDEO_CLOUD_VOICE_MALE、CH_VIDEO_CLOUD_VOICE（通用覆盖）。
       先生成原声，再用 ffmpeg 规整为 48kHz 立体声 pcm_s16le 的 voice.wav。
       --provider local  免费本地备用（macOS say；Linux 需 espeak-ng），随时可用，无需确认。
       --provider cloud  云端付费：必须已有用户授权（--approved 或已记住偏好），否则拒绝并返回预估。
@@ -189,7 +220,7 @@ function parseRate(v, fallback, name = "--rate") {
 
 function estimateFor({ projAbs, scriptPath, text }, opts = {}, prefs = readPrefs()) {
   const rate = parseRate(opts.rate, DEFAULT_CLOUD_RATE);
-  const voice = opts.voice || DEFAULT_CLOUD_VOICE;
+  const voice = resolveCloudVoice(opts);
   const chars = countChars(text);
   const durationSec = round(Math.max(0.8, chars / (4.6 * rate)), 1);
   const local = detectLocal({ voice: opts["local-voice"] });
@@ -366,7 +397,7 @@ function actualCostFromDuration(durationSec, textLength) {
 function estimateCmd(argv) {
   let opts;
   try {
-    opts = parse(argv, ["script", "voice", "rate", "local-voice"], ["json", "help"]);
+    opts = parse(argv, ["script", "voice", "gender", "rate", "local-voice"], ["json", "help"]);
     if (opts.help) { console.log(HELP); return; }
     const ctx = loadScript(opts);
     const est = estimateFor(ctx, opts);
@@ -378,7 +409,7 @@ function estimateCmd(argv) {
 function synthCmd(argv) {
   let opts;
   try {
-    opts = parse(argv, ["provider", "voice", "rate", "script", "out", "local-voice", "local-rate", "raw"],
+    opts = parse(argv, ["provider", "voice", "gender", "rate", "script", "out", "local-voice", "local-rate", "raw"],
       ["approved", "remember", "no-fallback", "help"]);
   } catch (e) { fail(e.message); return; }
   if (opts.help) { console.log(HELP); return; }
@@ -396,7 +427,7 @@ function synthCmd(argv) {
 
   let rate;
   try { rate = parseRate(opts.rate, DEFAULT_CLOUD_RATE); } catch (e) { fail(e.message); return; }
-  const cloudVoice = opts.voice || DEFAULT_CLOUD_VOICE;
+  const cloudVoice = resolveCloudVoice(opts);
   const outPath = isAbsolute(opts.out || "") ? resolve(opts.out) : opts.out ? resolve(process.cwd(), opts.out) : join(ctx.projAbs, "voice.wav");
   const rawDir = join(ctx.projAbs, "out");
   const rawPath = opts.raw ? resolve(opts.raw) : join(rawDir, "voice-raw.wav");
