@@ -2,7 +2,7 @@
 
 做视频用的 Skill 与工具箱。说清想讲什么，AI 自己写脚本、定画面、配声音，做完用 `look` 查错并交付成片。
 
-默认中文口播，`deliver` 一次交付三样：**成片 `out/final.mp4`、播客音频 `out/final.mp3`、独立字幕 `out/final.srt`**。也可以只做画面、文字和音效，或套用内置风格（法律人风格、无边白板、macOS、iOS）。
+默认**不合成人物配音**：做画面、字幕和配乐/音效（配乐可选，甚至可无），可把用户自带的口播音频用 `--vo` 合入；只有用户明确要求配音时才调用 TTS，且默认男声许南川，用户指定女声才用龙安风悦。`deliver` 一次交付三样：**成片 `out/final.mp4`、播客音频 `out/final.mp3`（有声音时）、独立字幕 `out/final.srt`**。也可以套用内置风格（法律人风格、无边白板、macOS、iOS）。
 
 ## 安装
 
@@ -14,7 +14,7 @@ Windows PowerShell 用 `npx.cmd skills add LawyerCH/ch-video-skill`。也可以�
 
 ## 使用
 
-从 [SKILL.md](SKILL.md) 开始。做动画时用 `try` 试一段、`cues` 排声音、`deliver` 出三件套，`look` 查画面和声音。口播先 `tts estimate` 看费用/耗时，再选云端或本地；云端默认女声龙安风悦（`--gender female`）、男声许南川（`--gender male`）。口播见 [voiceover.md](references/voiceover.md)，风格与参考片学习见 [style-spec.md](references/style-spec.md) 和 [replication.md](references/replication.md)，底层命令见 [troubleshooting.md](references/troubleshooting.md)。
+从 [SKILL.md](SKILL.md) 开始。默认不运行 TTS；用户自带口播音频就用 `deliver --vo <音频>` 合入，没有音频也能做纯画面+配乐/音效。只有用户明确要合成配音时，先 `tts estimate` 看费用/耗时，再选云端或本地；云端默认男声许南川（`--gender male`），用户指定女声才用龙安风悦（`--gender female`）。做动画时用 `try` 试一段、`cues` 排声音、`deliver` 出三件套，`look` 查画面和声音。口播与配音见 [voiceover.md](references/voiceover.md)，风格与参考片学习见 [style-spec.md](references/style-spec.md) 和 [replication.md](references/replication.md)，底层命令见 [troubleshooting.md](references/troubleshooting.md)。
 
 - `deliver` 输出 `out/final.mp4`、有声音时的 `out/final.mp3` 与 `out/final.srt`。字幕优先取工程根目录 `subtitles.srt`，否则从页面可见的 `[data-oil-subtitle]` 实时采样；单独导出用 `node kit/ch.mjs subtitles <工程目录>`。
 - 兼容名保留：`~/.oil-video/`、`/__kit__/oil-runtime.js`、`OIL_*` 环境变量、风格协议的 `base_skill: oil-video-v2`。
@@ -22,7 +22,7 @@ Windows PowerShell 用 `npx.cmd skills add LawyerCH/ch-video-skill`。也可以�
 
 ## 依赖与配置
 
-需要 Node.js 22+、Chrome 或 Chromium、`ffmpeg`、`ffprobe`（校验自建风格另需 Ruby 与 YAML）。口播可用自己的录音，或用 `node kit/ch.mjs tts estimate` 预估后用 `tts synthesize` 合成：云端百炼 TTS 按量付费，**第一次必须先让用户确认费用**，之后可记住不再逐次询问（`tts forget` 撤销）；本地免费备用使用 macOS 内置 `say`（Linux 需 `espeak-ng`），云端失败或无授权时自动走本地，确保离线也能完成口播。已在 macOS 和 Windows 11 验证，Linux 待验证；照片抠图三平台可用，视频抠像仅 macOS 14+。
+需要 Node.js 22+、Chrome 或 Chromium、`ffmpeg`、`ffprobe`（校验自建风格另需 Ruby 与 YAML）。默认不合成人物配音；需要配音时优先用用户自己的录音（`--vo`）；只有用户明确要求时才用 `node kit/ch.mjs tts estimate` 预估后 `tts synthesize` 合成：云端默认男声许南川（女声需指定 `--gender female`），按量付费，**第一次必须先让用户确认费用**，之后可记住不再逐次询问（`tts forget` 撤销）；本地免费备用使用 macOS 内置 `say`（默认优先男声 Reed，Linux 需 `espeak-ng`），云端失败或无授权时自动走本地。已在 macOS 和 Windows 11 验证，Linux 待验证；照片抠图三平台可用，视频抠像仅 macOS 14+。
 
 可选环境变量 `PEXELS_API_KEY`、`PIXABAY_API_KEY` 用于外部图库；不配置也能用内置 CC0 音效、曲库、网页抓拍与开源公版素材。抓网页、下载素材和首次抠图模型需联网。
 

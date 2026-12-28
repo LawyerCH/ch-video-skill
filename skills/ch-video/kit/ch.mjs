@@ -62,9 +62,9 @@ const usage = [
   "          成片 out/final.mp4、播客音频 out/final.mp3（有声音时）和字幕 out/final.srt，外加审片页和署名。",
   "          再出一次时，上一版自动收进 versions/，没变的片段接着用，--fresh 整条重画",
   "单出字幕  node kit/ch.mjs subtitles <PROJ> [--out out/final.srt]",
-  "口播预估  node kit/ch.mjs tts estimate <PROJ>",
-  "          付费云端 TTS 前先算费用/耗时给用户选；用户确认后 synthesize --provider cloud --approved",
-  "          没有确认时用 --provider local 走免费本地备用（macOS say / Linux espeak-ng）",
+  "口播合成  node kit/ch.mjs tts estimate <PROJ>",
+  "          默认不合成人物配音；仅用户明确要求配音时：先算费用/耗时给用户选，默认男声（--gender male），用户指定女声才用 --gender female",
+  "          付费云端 TTS 需用户确认后 synthesize --provider cloud --approved；没有确认时用 --provider local 免费备用（macOS say / Linux espeak-ng）",
   "",
   "画幅 16:9 / 9:16 / 3:4 / 4:3 / 4:5 / 1:1，默认 16:9。原声路径相对当前工作目录。",
   "风格、素材、声音和逐项检查等其余命令见 references/troubleshooting.md。"

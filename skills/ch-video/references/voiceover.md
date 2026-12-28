@@ -1,22 +1,28 @@
-# 口播片快路：从一句主题到带声音成片
+# 口播与配音：外部音频优先，默认不合成人物语音
 
-只给主题、用户没有特别说明时，默认做**中文口播 + 画面 + 音效/轻配乐**的短片。用户明确说“不要配音、纯画面、给原声”才静音或改用[原声讲解](talking-head.md)。
+只给主题、用户没有特别说明时，默认**不合成人物配音**：做**画面 + 字幕 + 配乐/音效**（配乐可选，甚至可以没有），技能是口播视频的画面辅助。按以下顺序判断声音怎么来：
 
-**口播先问价，本地必须有备用。** 云端 TTS 是付费调用；先运行 `node kit/ch.mjs tts estimate 工程目录` 给出费用、预计耗时和本地免费方案，第一次必须让用户明确确认后才能调用云端（详见 §2）。没有确认或云端失败时，用免费本地备用也能完整产出 `voice.wav`，不依赖云端。
+- **用户给了口播音频**（或工程里已有 `voice.wav` / 用户自己的 mp3、m4a、wav）：直接规整（§3）后把绝对路径传给 `deliver --vo <音频>`；按音频时长排画面与字幕，**不要重合成**。
+- **用户没有给音频，也没有明确要求配音**：不要运行 `tts estimate / synthesize`；正常做画面、字幕和配乐或音效（可静音），成片照样可独立观看。配乐/音效见 §5，不是必选项。
+- **只有用户明确要求“帮我配音 / 生成口播 / 用 AI 声音”**时才合成 TTS，走 §2；**默认男声许南川（`--gender male`）**，用户指定女声才用龙安风悦（`--gender female`）。云端付费仍必须先预估、经用户确认；没确认或云端失败用免费本地备用。
+
+需要合成配音时先问价：运行 `node kit/ch.mjs tts estimate 工程目录` 给出费用、预计耗时和本地免费方案（详见 §2）；本地免费备用也能完整产出 `voice.wav`。
 
 ## 先定成品规格
 
 - 画幅按用途选：横屏宣讲/政策解读用 16:9、1920×1080、60fps、CRF 12；竖屏发布按用户指定画幅。
-- 一条 20–30 秒的片子，口播 110–160 字，分 3–4 幕；每条结论只讲一个事实，数字不超过 3 个。
-- 时间以 `voice.wav` 总时长为上限：`window.DURATION` 等于实际音轨时长，字幕与每一幕都排在这条时间线上。
+- 用户给了口播音频时，按音频总时长排画面；只有用户明确要求合成配音时，才按 20–30 秒、110–160 字写口播稿并分 3–4 幕；每条结论只讲一个事实，数字不超过 3 个。
+- 有口播（外部音频或合成配音）时，时间以 `voice.wav` 总时长为上限：`window.DURATION` 等于实际音轨时长，字幕与每一幕都排在这条时间线上。没有口播时，按内容自定 15–30 秒的 `window.DURATION`，画面与字幕按这个时长排。
 
 ## 1. 写脚本
 
-写到 `工程目录/script.txt`，一句一行或一段，按“钩子 → 事实/步骤 → 结论”组织。用能直接念出来的短句；法条、政策名称保留准确全称；举例句与字幕逐字一致，交付前再对一遍。不要写“画面显示……”之类给制作人员看的话。
+需要合成配音或用户给了口播音频时，把口播文字写到 `工程目录/script.txt`（用户音频按实际内容校对），一句一行或一段，按“钩子 → 事实/步骤 → 结论”组织。用能直接念出来的短句；法条、政策名称保留准确全称；举例句与字幕逐字一致，交付前再对一遍。不要写“画面显示……”之类给制作人员看的话。
 
-## 2. 合成口播（付费前先确认，本地有备用）
+**只做画面/配乐、不同时使用口播音频也不合成配音时，不需要 `script.txt`**：把画面主文案直接写进页面和字幕，不要因为没有口播稿就去调 TTS。
 
-云端百炼 TTS 按用量付费，是本技能唯一需要花钱的调用。用户已给录音或别的配音，直接用他的文件，不要重合成。要合成时按以下顺序：
+## 2. 合成口播（仅用户明确要求时；付费前先确认，本地有备用）
+
+云端百炼 TTS 按用量付费，是本技能唯一需要花钱的调用。用户已给录音或别的配音，直接用他的文件，不要重合成。默认不合成人物配音；只有用户明确要求合成时，才按以下顺序：
 
 1. **先预估并问用户**：
 
@@ -28,13 +34,14 @@
 2. **用户选云端付费后**：
 
    ```bash
-   node kit/ch.mjs tts synthesize 工程目录 --provider cloud --approved --gender female --rate 1.06
+   node kit/ch.mjs tts synthesize 工程目录 --provider cloud --approved --gender male --rate 1.06
+   # 用户指定女声时才改为 --gender female
    # 用户明确说“以后不用再问”时再加 --remember；撤销：node kit/ch.mjs tts forget
    ```
 
    - `--approved` 只能在用户明确同意本次费用后传入；没有授权时 `--provider cloud` 会返回 `needs-consent`（退出码 2），不调用云端、不扣费。
    - 默认 `--provider auto` 更安全：有授权（本次 `--approved` 或已记住偏好）才走云端；未授权只走本地免费备用；云端失败自动回退本地（`--no-fallback` 可关闭）。
-   - 云端默认音色：女声 `--gender female` → 龙安风悦（`longanfengyue_v3.1`）；男声 `--gender male` → 许南川（`xunanchuan_v3.1`）。不写 `--gender` 或 `--voice` 时默认女声龙安风悦。需要别的音色用 `--voice <音色 ID>`（写 `female` / `male` 作用同 `--gender`）。环境变量可覆盖默认：`CH_VIDEO_CLOUD_VOICE_FEMALE`、`CH_VIDEO_CLOUD_VOICE_MALE`、`CH_VIDEO_CLOUD_VOICE`（通用覆盖）。
+   - 云端默认音色：男声 `--gender male` → 许南川（`xunanchuan_v3.1`）；用户指定女声才用 `--gender female` → 龙安风悦（`longanfengyue_v3.1`）。不写 `--gender` 或 `--voice` 时默认男声许南川。需要别的音色用 `--voice <音色 ID>`（写 `female` / `male` 作用同 `--gender`）。环境变量可覆盖默认：`CH_VIDEO_CLOUD_VOICE_FEMALE`、`CH_VIDEO_CLOUD_VOICE_MALE`、`CH_VIDEO_CLOUD_VOICE`（通用覆盖）。
    - 当前 `qwen-audio-3.1-tts-flash` 共 20 个系统音色，官方试听页：<https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list>（每个音色有试听音频可直接播放/下载，页面覆盖多个模型，注意选当前模型支持的那些）。音色必须属于当前模型，不能跨模型混用，否则会报 `InvalidParameter` / `Engine error [411]`。
 3. **免费本地备用**（随时可用，无需确认）：
 
@@ -42,7 +49,7 @@
    node kit/ch.mjs tts synthesize 工程目录 --provider local
    ```
 
-   macOS 用内置 `say`（默认中文音色 Tingting，可 `--local-voice Sandy` 等）；Linux 需先装 `espeak-ng`（默认音色 `cmn`）。`--local-rate` 为每分钟词数，默认 210。无网络、无登录也能产出可用 `voice.wav`，只是音色与停顿较机械；本地引擎不可用时自录 `voice.wav`，交付同样可用。
+   macOS 用内置 `say`（默认优先男声 `Reed`，可 `--local-voice Tingting` 等指定女声或别的音色；`--local-voice Reed` 也能识别）；Linux 需先装 `espeak-ng`（默认音色 `cmn`）。`--local-rate` 为每分钟词数，默认 210。无网络、无登录也能产出可用 `voice.wav`，只是音色与停顿较机械；本地引擎不可用时自录 `voice.wav`，交付同样可用。
 4. **输出与规整**：`tts synthesize` 把原声写到 `工程目录/out/voice-raw*`，并自动用 ffmpeg 规整为 `工程目录/voice.wav`（48kHz 立体声 pcm_s16le，云端按 `--rate` 做 `atempo` + `adelay=550|550,apad=pad_dur=1.05`，本地做同样延迟/尾气）。不需要再手工规整；`ffprobe` 得到的时长就是 D，画面和字幕都排在 D 内。
 5. 不要反复重试云端：同一工程最多两次（含换音色）；先看 `ffprobe` 时长，语速只微调一次。
 
@@ -57,7 +64,7 @@ bl speech synthesize --model qwen-audio-3.1-tts-flash \
   --text-file 工程目录/script.txt --out 工程目录/out/voice-raw.wav
 ```
 
-- 实测女声 `longanlingxin_v3.1`（龙安灵心）温暖清楚，`longanfengyue_v3.1`（龙安风悦，默认女声）自然亲切，`loongbella_v3.1`（Bella）干练；男声 `xunanchuan_v3.1`（许南川，默认男声）沉稳；`--rate 1.06–1.08` 接近短视频口播节奏。
+- 实测女声 `longanlingxin_v3.1`（龙安灵心）温暖清楚，`longanfengyue_v3.1`（龙安风悦，女声，用户指定才用）自然亲切，`loongbella_v3.1`（Bella）干练；男声 `xunanchuan_v3.1`（许南川，默认男声）沉稳；`--rate 1.06–1.08` 接近短视频口播节奏。
 - 不要用 `xunanchuan`：它不在 `qwen-audio-3.1-tts-flash` 的音色表内，实测会返回 `Engine error [411]: TTS speak operation failed` / HTTP 400。可用音色以 `bl speech synthesize --list-voices --model qwen-audio-3.1-tts-flash` 的当前输出为准，官方试听页见 <https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list>。
 - 用户已给录音或别的配音，直接用他的文件，不要重合成。
 - 合成后不要反复重试；先 `ffprobe` 看时长，语速只微调一次。口播是付费调用，同一工程最多试两次。
@@ -96,7 +103,7 @@ ffmpeg -y -i 工程目录/out/voice-raw.wav \
 
 ## 5. 声音
 
-成片必须有口播和一点点质感，但音乐不要压话：
+成片声音按用户需要：有口播（用户自带音频或明确要求合成的）就合入；默认不合成人物语音。配乐/音效可选，甚至可以静音；有配乐时不要压话：
 
 ```json
 {
@@ -110,7 +117,7 @@ ffmpeg -y -i 工程目录/out/voice-raw.wav \
 }
 ```
 
-- 口播片用 `warm-pulse` / `crisp-tech` / `dry-cinema` 低增益底噪，`db` 取 -18 到 -20；`--vo` 会自动在说话时压低，并把音效上限压到 -24 dBFS。
+- 有口播的片子用 `warm-pulse` / `crisp-tech` / `dry-cinema` 低增益底噪，`db` 取 -18 到 -20；`--vo` 会自动在说话时压低，并把音效上限压到 -24 dBFS。没有口播的纯画面片可选轻配乐或只留音效，`db` 取 -22 到 -19（也可完全静音，不给 `groove`）。
 - 音效只钉画面里真实发生的事（印章落章、卡片落位、数字停住、切幕），用 `ui-pop/pen-stroke/card-lift/card-drop/pointer-click/brush-sweep/silk-shift` 就够；不要每移一下都响。
 - 交付命令里的 `--vo` 传**绝对路径**：
 
@@ -130,7 +137,7 @@ node kit/ch.mjs deliver 工程目录 --ratio 16:9 --fps 60 --crf 12 --workers 4 
 1. `out/audit.json` 的 `ok === true`，`blocking` 为空；有 error 先改再重导。
 2. `out/grid.jpg` 从头看到尾：每幕有变化，构图不空、不挤，文字压字幕或互相叠的直接改；检查底部 1/4 字幕带里没有关键内容（除了背景/装饰）。
 3. 场景切换有 0.1–0.15 秒叠化或遮挡，不能出现 1–2 帧整屏空白闪白。
-4. 口播句界与字幕切换差不超过 0.15 秒；念法（数字、专名）与文字一致。
-5. 声音图 `00-sound.png`：口播清楚、每幕至少一处轻敲或重音，没有长时间静音；典型口播混音均值约 -17 到 -20 dB，峰值低于 -2.5 dB。
+4. 有口播时，口播句界与字幕切换差不超过 0.15 秒；念法（数字、专名）与文字一致。没有口播时跳过这一项。
+5. 声音图 `00-sound.png`：有口播时口播清楚、每幕至少一处轻敲或重音，没有长时间静音；典型口播混音均值约 -17 到 -20 dB，峰值低于 -2.5 dB。无口播（纯画面/配乐或静音）时确认配乐/音效有层次、不突然断音；完全静音的片子不要求有声音图。
 6. 成片 `ffprobe`：H.264 + AAC，1920×1080、60fps、时长等于 D；文件能直接播放。
-7. 三件套齐全：`out/final.mp4`、`out/final.mp3`、`out/final.srt` 都在交付 JSON 的 `outputs` 里；`ffprobe out/final.mp3` 为 mp3、48kHz、立体声、时长与视频一致（差值不超过 0.05 秒）；打开 `out/final.srt` 抽 2–3 条对一下屏幕上的字幕，首条从 0 秒后开始、最后一条不越过 D、没有空白条或逐帧闪烁碎条。
+7. 三件套齐全：`out/final.mp4`、有声音时的 `out/final.mp3`、有字幕时的 `out/final.srt` 都在交付 JSON 的 `outputs` 里；`ffprobe out/final.mp3` 为 mp3、48kHz、立体声、时长与视频一致（差值不超过 0.05 秒）；打开 `out/final.srt` 抽 2–3 条对一下屏幕上的字幕，首条从 0 秒后开始、最后一条不越过 D、没有空白条或逐帧闪烁碎条（没有字幕文件时跳过）。
