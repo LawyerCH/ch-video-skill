@@ -8,15 +8,20 @@
 - **音频** `final.mp3`
 - **字幕** `final.srt`
 
-## 第一步：安装
+## 第一步：准备环境并安装
+
+技能需要本机的 Node.js 22+、Chrome 和 ffmpeg/ffprobe。`npx skills add` 只安装技能文件，不会自动装这些工具；`npx` 本身也要先有 Node.js。把下面这段发给 AI，让它先检查并补齐环境，再装技能：
 
 **提示词（复制给 AI）**
 
 ```text
-请帮我安装 CH Video 视频制作技能：
-npx skills add LawyerCH/ch-video-skill
-安装完成后告诉我，并列出它支持的风格。
+请帮我配置 CH Video 视频制作技能的环境，并安装这个技能：
+1. 先检查并补齐本机环境：Node.js 22+、Google Chrome（Windows 可用 Edge）、ffmpeg 和 ffprobe（ffmpeg 需支持 libx264、aac、drawtext），以及可用的中文字体。安装前先说明准备执行的命令，经我确认后再执行；不要重复安装已有的工具。
+2. 环境验证通过后，运行 npx skills add LawyerCH/ch-video-skill（Windows PowerShell 用 npx.cmd）。
+3. 安装完成后逐项验证环境，把结果告诉我，并列出它支持的风格。
 ```
+
+详细检查清单、各系统手动安装命令和常见问题见 [skills/ch-video/INSTALL.md](skills/ch-video/INSTALL.md)。
 
 ## 第二步：挑一种风格，复制提示词
 

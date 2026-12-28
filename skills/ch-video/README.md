@@ -6,6 +6,16 @@
 
 ## 安装
 
+**先配环境，再装技能。** `npx skills add` 只装技能文件，不会安装 Node.js、Chrome 或 ffmpeg；`npx` 本身也要先有 Node.js。把下面这段发给 AI，让它检查并补齐环境，再安装技能：
+
+```text
+请帮我配好 CH Video 需要的本机环境（Node.js 22+、Google Chrome 或 Chromium、ffmpeg/ffprobe 且支持 libx264/aac/drawtext、可用的中文字体）。安装前先告诉我准备执行的命令，装好后逐项验证。然后执行 npx skills add LawyerCH/ch-video-skill（Windows 用 npx.cmd），并列出它支持的风格。
+```
+
+逐系统的详细步骤、AI 提示词和常见问题见 [INSTALL.md](INSTALL.md)。
+
+环境已就绪时，也可以直接手动安装：
+
 ```bash
 npx skills add LawyerCH/ch-video-skill
 ```
@@ -24,7 +34,7 @@ Windows PowerShell 用 `npx.cmd skills add LawyerCH/ch-video-skill`。也可以�
 
 需要 Node.js 22+、Chrome 或 Chromium、`ffmpeg`、`ffprobe`（校验自建风格另需 Ruby 与 YAML）。默认不合成人物配音；需要配音时优先用用户自己的录音（`--vo`）；只有用户明确要求时才用 `node kit/ch.mjs tts estimate` 预估后 `tts synthesize` 合成：云端默认男声许南川（女声需指定 `--gender female`），按量付费，**第一次必须先让用户确认费用**，之后可记住不再逐次询问（`tts forget` 撤销）；本地免费备用使用 macOS 内置 `say`（默认优先男声 Reed，Linux 需 `espeak-ng`），云端失败或无授权时自动走本地。已在 macOS 和 Windows 11 验证，Linux 待验证；照片抠图三平台可用，视频抠像仅 macOS 14+。
 
-可选环境变量 `PEXELS_API_KEY`、`PIXABAY_API_KEY` 用于外部图库；不配置也能用内置 CC0 音效、曲库、网页抓拍与开源公版素材。抓网页、下载素材和首次抠图模型需联网。
+可选环境变量 `PEXELS_API_KEY`、`PIXABAY_API_KEY` 用于外部图库；不配置也能用内置 CC0 音效、曲库、网页抓拍与开源公版素材。抓网页、下载素材和首次抠图模型需联网。逐系统的环境检查、安装命令和 AI 引导提示词见 [INSTALL.md](INSTALL.md)。
 
 ## 许可与边界
 

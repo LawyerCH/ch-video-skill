@@ -28,6 +28,8 @@ node kit/ch.mjs stock take 工程目录 --sheet 候选.jpg --no 1 --as camera   
 
 **正式交付一次给三样：** `out/final.mp4`（成片）、`out/final.mp3`（播客音频，整条混音，有声音时自动生成）、`out/final.srt`（独立字幕，优先取工程根目录的 `subtitles.srt`，否则从页面可见的 `[data-oil-subtitle]` 字幕实时采样）。只跑 `deliver` 就会一起产出，不用另外转码；字幕元素写法和三件套核验见[口播快路](references/voiceover.md)。单出字幕用 `node kit/ch.mjs subtitles 工程目录`。
 
+**先确认本机环境：** 需要 Node.js 22+、Chrome 或 Chromium、ffmpeg 与 ffprobe（ffmpeg 需支持 libx264、aac、drawtext）以及中文字体。环境没装齐时先读 [INSTALL.md](INSTALL.md)，把里面的 AI 提示词交给用户，或按检查清单帮用户安装并验证；不要直接硬跑渲染。
+
 在本 Skill 目录运行，工程和成片写完整路径。最后用带声音的成片再查一次，任何 mp4 都行。
 
 ```bash

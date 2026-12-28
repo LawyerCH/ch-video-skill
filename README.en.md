@@ -8,15 +8,20 @@ A video-making skill for AI assistants. Once installed, just tell your AI what v
 - **Audio**: `final.mp3`
 - **Subtitles**: `final.srt`
 
-## Step 1: Install
+## Step 1: Prepare the environment and install
+
+The skill runs on your machine and needs Node.js 22+, Chrome (Edge is fine on Windows) and ffmpeg/ffprobe. `npx skills add` only installs the skill files; it does not install these tools, and `npx` itself needs Node.js first. Send this prompt to your AI:
 
 **Prompt (copy to your AI)**
 
 ```text
-Please install the CH Video skill:
-npx skills add LawyerCH/ch-video-skill
-When it is installed, tell me and list the available styles.
+Please set up the environment for the CH Video skill and install it:
+1. Check and complete my local environment: Node.js 22+, Google Chrome (Edge is fine on Windows), ffmpeg and ffprobe on PATH (ffmpeg must support libx264, aac and drawtext), and at least one Chinese font. Tell me which commands you will run and wait for my approval before installing anything; do not reinstall tools that already exist.
+2. Once the environment passes verification, run npx skills add LawyerCH/ch-video-skill (use npx.cmd on Windows PowerShell).
+3. Verify each requirement after installation, report the results, and list the available styles.
 ```
+
+See [skills/ch-video/INSTALL.md](skills/ch-video/INSTALL.md) for the detailed checklist, manual commands and troubleshooting.
 
 ## Step 2: Pick a style and copy a prompt
 
