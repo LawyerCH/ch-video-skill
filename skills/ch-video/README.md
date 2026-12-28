@@ -14,7 +14,7 @@ Windows PowerShell 用 `npx.cmd skills add LawyerCH/ch-video-skill`。也可以�
 
 ## 使用
 
-从 [SKILL.md](SKILL.md) 开始。做动画时用 `try` 试一段、`cues` 排声音、`deliver` 出三件套，`look` 查画面和声音。口播见 [voiceover.md](references/voiceover.md)，风格与参考片学习见 [style-spec.md](references/style-spec.md) 和 [replication.md](references/replication.md)，底层命令见 [troubleshooting.md](references/troubleshooting.md)。
+从 [SKILL.md](SKILL.md) 开始。做动画时用 `try` 试一段、`cues` 排声音、`deliver` 出三件套，`look` 查画面和声音。口播先 `tts estimate` 看费用/耗时，再选云端或本地。口播见 [voiceover.md](references/voiceover.md)，风格与参考片学习见 [style-spec.md](references/style-spec.md) 和 [replication.md](references/replication.md)，底层命令见 [troubleshooting.md](references/troubleshooting.md)。
 
 - `deliver` 输出 `out/final.mp4`、有声音时的 `out/final.mp3` 与 `out/final.srt`。字幕优先取工程根目录 `subtitles.srt`，否则从页面可见的 `[data-oil-subtitle]` 实时采样；单独导出用 `node kit/ch.mjs subtitles <工程目录>`。
 - 兼容名保留：`~/.oil-video/`、`/__kit__/oil-runtime.js`、`OIL_*` 环境变量、风格协议的 `base_skill: oil-video-v2`。
@@ -22,7 +22,7 @@ Windows PowerShell 用 `npx.cmd skills add LawyerCH/ch-video-skill`。也可以�
 
 ## 依赖与配置
 
-需要 Node.js 22+、Chrome 或 Chromium、`ffmpeg`、`ffprobe`（校验自建风格另需 Ruby 与 YAML）。口播可用自己的录音，或百炼 CLI `bl speech synthesize`（自行登录并承担费用）。已在 macOS 和 Windows 11 验证，Linux 待验证；照片抠图三平台可用，视频抠像仅 macOS 14+。
+需要 Node.js 22+、Chrome 或 Chromium、`ffmpeg`、`ffprobe`（校验自建风格另需 Ruby 与 YAML）。口播可用自己的录音，或用 `node kit/ch.mjs tts estimate` 预估后用 `tts synthesize` 合成：云端百炼 TTS 按量付费，**第一次必须先让用户确认费用**，之后可记住不再逐次询问（`tts forget` 撤销）；本地免费备用使用 macOS 内置 `say`（Linux 需 `espeak-ng`），云端失败或无授权时自动走本地，确保离线也能完成口播。已在 macOS 和 Windows 11 验证，Linux 待验证；照片抠图三平台可用，视频抠像仅 macOS 14+。
 
 可选环境变量 `PEXELS_API_KEY`、`PIXABAY_API_KEY` 用于外部图库；不配置也能用内置 CC0 音效、曲库、网页抓拍与开源公版素材。抓网页、下载素材和首次抠图模型需联网。
 

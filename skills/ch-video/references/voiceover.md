@@ -2,6 +2,8 @@
 
 只给主题、用户没有特别说明时，默认做**中文口播 + 画面 + 音效/轻配乐**的短片。用户明确说“不要配音、纯画面、给原声”才静音或改用[原声讲解](talking-head.md)。
 
+**口播先问价，本地必须有备用。** 云端 TTS 是付费调用；先运行 `node kit/ch.mjs tts estimate 工程目录` 给出费用、预计耗时和本地免费方案，第一次必须让用户明确确认后才能调用云端（详见 §2）。没有确认或云端失败时，用免费本地备用也能完整产出 `voice.wav`，不依赖云端。
+
 ## 先定成品规格
 
 - 画幅按用途选：横屏宣讲/政策解读用 16:9、1920×1080、60fps、CRF 12；竖屏发布按用户指定画幅。
@@ -12,9 +14,39 @@
 
 写到 `工程目录/script.txt`，一句一行或一段，按“钩子 → 事实/步骤 → 结论”组织。用能直接念出来的短句；法条、政策名称保留准确全称；举例句与字幕逐字一致，交付前再对一遍。不要写“画面显示……”之类给制作人员看的话。
 
-## 2. 合成口播
+## 2. 合成口播（付费前先确认，本地有备用）
 
-默认用百炼 TTS（`bl` 命令，需要已登录且调用方接受计费）：
+云端百炼 TTS 按用量付费，是本技能唯一需要花钱的调用。用户已给录音或别的配音，直接用他的文件，不要重合成。要合成时按以下顺序：
+
+1. **先预估并问用户**：
+
+   ```bash
+   node kit/ch.mjs tts estimate 工程目录
+   ```
+
+   输出含云端预估费用（按字数估算，一般 20–30 秒音频约 ¥0.003–0.005）、预计耗时（约 20–70 秒）、本地免费备用方案（¥0，约 1–6 秒）和授权状态。把这几项和“云端更自然 / 本地较机械”一起告诉用户，让用户选。**第一次必须由用户明确选择**，不能先调用云端再问；用户没确认前不要加 `--approved`。
+2. **用户选云端付费后**：
+
+   ```bash
+   node kit/ch.mjs tts synthesize 工程目录 --provider cloud --approved --voice <音色> --rate 1.06
+   # 用户明确说“以后不用再问”时再加 --remember；撤销：node kit/ch.mjs tts forget
+   ```
+
+   - `--approved` 只能在用户明确同意本次费用后传入；没有授权时 `--provider cloud` 会返回 `needs-consent`（退出码 2），不调用云端、不扣费。
+   - 默认 `--provider auto` 更安全：有授权（本次 `--approved` 或已记住偏好）才走云端；未授权只走本地免费备用；云端失败自动回退本地（`--no-fallback` 可关闭）。
+3. **免费本地备用**（随时可用，无需确认）：
+
+   ```bash
+   node kit/ch.mjs tts synthesize 工程目录 --provider local
+   ```
+
+   macOS 用内置 `say`（默认中文音色 Tingting，可 `--local-voice Sandy` 等）；Linux 需先装 `espeak-ng`（默认音色 `cmn`）。`--local-rate` 为每分钟词数，默认 210。无网络、无登录也能产出可用 `voice.wav`，只是音色与停顿较机械；本地引擎不可用时自录 `voice.wav`，交付同样可用。
+4. **输出与规整**：`tts synthesize` 把原声写到 `工程目录/out/voice-raw*`，并自动用 ffmpeg 规整为 `工程目录/voice.wav`（48kHz 立体声 pcm_s16le，云端按 `--rate` 做 `atempo` + `adelay=550|550,apad=pad_dur=1.05`，本地做同样延迟/尾气）。不需要再手工规整；`ffprobe` 得到的时长就是 D，画面和字幕都排在 D 内。
+5. 不要反复重试云端：同一工程最多两次（含换音色）；先看 `ffprobe` 时长，语速只微调一次。
+
+偏好文件在 `~/.ch-video/preferences.json`（可用 `CH_VIDEO_PREFERENCES` 指定其他路径）：只有云端口播成功前加了 `--approved --remember` 才会记住“以后不再问”；`tts preferences` 可查看，`tts forget` 撤销。
+
+排障或需要手动理解底层调用时，等价的百炼 CLI 命令与音色列表（正常流程直接用上面的 `tts synthesize` 即可）：
 
 ```bash
 bl speech synthesize --list-voices --model qwen-audio-3.1-tts-flash
@@ -26,8 +58,11 @@ bl speech synthesize --model qwen-audio-3.1-tts-flash \
 - 实测女声 `longanlingxin_v3.1` 温暖清楚，`loongbella_v3.1` 干练，男声 `xunanchuan` 沉稳；`--rate 1.06–1.08` 接近短视频口播节奏。
 - 用户已给录音或别的配音，直接用他的文件，不要重合成。
 - 合成后不要反复重试；先 `ffprobe` 看时长，语速只微调一次。口播是付费调用，同一工程最多试两次。
+- 云端授权按用户偏好记忆，不跨设备共享；用户没说“以后不用再问”时，每次云端调用都要确认。用户同意后反悔的，运行 `node kit/ch.mjs tts forget` 恢复逐次询问。
 
-## 3. 规整车音频并量时间
+## 3. 规整音频并量时间
+
+用 `tts synthesize` 生成 `voice.wav` 时已自动完成这一步，直接 `ffprobe` 量时长即可；只有手动调用 `bl` 或自备原始录音时才需要手工执行：
 
 ```bash
 ffprobe -v error -show_entries format=duration -of csv=p=0 工程目录/out/voice-raw.wav

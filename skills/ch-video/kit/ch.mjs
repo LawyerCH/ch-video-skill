@@ -15,7 +15,7 @@ process.env.OIL_KIT_ROOT=import.meta.dirname;
 // A newer Pro is looked for on the side, and mentioned after a film was checked or delivered.
 ask();
 if(/^(look|deliver)$/.test(process.argv[2]))process.on("exit",code=>{if(!code)tell()});
-const routes=new Map(["style-spec","audio-kit","preview","assets","dom-render","dom-check","audit","build-explorer","build-review","capture-asset","media-prep","analyze-ref","style-pack","cmp","stock","cutout","timing-from-srt","subtitles","look"].map(name=>[name,name]));
+const routes=new Map(["style-spec","audio-kit","preview","assets","dom-render","dom-check","audit","build-explorer","build-review","capture-asset","media-prep","analyze-ref","style-pack","cmp","stock","cutout","timing-from-srt","subtitles","tts","look"].map(name=>[name,name]));
 routes.set("export","deliver");routes.set("style","style-spec");routes.set("audio","audio-kit");routes.set("render","dom-render");routes.set("try","look");
 routes.set("chapters","chapters");routes.set("sticker","sticker");routes.set("board","build-board");
 // Sound follows the page itself and needs no style.
@@ -40,7 +40,7 @@ try{
 }catch(e){console.log(JSON.stringify({ok:false,stage:"style",error:e.message}));process.exit(1)}
 // Commands are run from the installed skill, so a relative project or output would be written into it.
 {
-  const a=process.argv,home=resolve(import.meta.dirname,".."),inside=p=>p&&!isAbsolute(p)&&!p.startsWith("-")&&(resolve(p)+sep).startsWith(home+sep),two=/^(style (use|cues)|assets (add|verify|credits)|stock (fetch|batch)|preview (stills|script|animatic|trajectory|handoff))$/;
+  const a=process.argv,home=resolve(import.meta.dirname,".."),inside=p=>p&&!isAbsolute(p)&&!p.startsWith("-")&&(resolve(p)+sep).startsWith(home+sep),two=/^(style (use|cues)|assets (add|verify|credits)|stock (fetch|batch)|preview (stills|script|animatic|trajectory|handoff)|tts (estimate|synthesize))$/;
   const at=two.test(a[2]+" "+a[3])?4:/^(deliver|draft|export|render|try|cues|board|look|subtitles)$/.test(a[2])?3:-1;
   const bad=[a[at],...a.map((v,i)=>/^--(out|proj|sfx-stem)$/.test(a[i-1])?v:/^--(out|proj)=/.test(v)?v.slice(v.indexOf("=")+1):null)].find(inside);
   if(bad){console.log(JSON.stringify({ok:false,stage:"arguments",error:`${bad} 会落在 Skill 目录里（${resolve(bad)}）。在这里运行时，工程和输出都写完整路径，例如 ${resolve(homedir(),"我的片子")}`}));process.exit(1)}
@@ -62,6 +62,9 @@ const usage = [
   "          成片 out/final.mp4、播客音频 out/final.mp3（有声音时）和字幕 out/final.srt，外加审片页和署名。",
   "          再出一次时，上一版自动收进 versions/，没变的片段接着用，--fresh 整条重画",
   "单出字幕  node kit/ch.mjs subtitles <PROJ> [--out out/final.srt]",
+  "口播预估  node kit/ch.mjs tts estimate <PROJ>",
+  "          付费云端 TTS 前先算费用/耗时给用户选；用户确认后 synthesize --provider cloud --approved",
+  "          没有确认时用 --provider local 走免费本地备用（macOS say / Linux espeak-ng）",
   "",
   "画幅 16:9 / 9:16 / 3:4 / 4:3 / 4:5 / 1:1，默认 16:9。原声路径相对当前工作目录。",
   "风格、素材、声音和逐项检查等其余命令见 references/troubleshooting.md。"
