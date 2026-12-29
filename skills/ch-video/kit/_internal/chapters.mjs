@@ -45,7 +45,7 @@ for(const [index,c] of list.entries()){
   let path,meta;
   if(c.project){
     const project=file(c.project,"dir");
-    path=join(project,"out","chapter.mp4");
+    path=join(project,"out","cache","chapter.mp4");
     if(path===output)throw Error("Output cannot overwrite chapter.mp4");
     const args=[join(import.meta.dirname,"dom-render.mjs"),project,"--export","--cursor-edges","--out",path,"--fps",rate];
     for(const [key,value] of Object.entries({ratio:plan.ratio,width:plan.width,height:plan.height,crf:plan.crf,

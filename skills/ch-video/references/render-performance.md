@@ -2,10 +2,10 @@
 
 ## 长片分章
 
-运行 `node kit/ch.mjs chapters chapters.json --out film.mp4`。清单里的路径相对清单所在目录，每章用独立工程，按顺序导出到各自的 `out/chapter.mp4` 并更新该工程的事件文件。可加 `--4k`。已有 H.264 章片可把 `project` 换成 `video` 并写明预期帧数 `frames`。片子必须同规格、同帧率。
+运行 `node kit/ch.mjs chapters chapters.json --out film.mp4`。清单里的路径相对清单所在目录，每章用独立工程，按顺序导出到各自的 `out/cache/chapter.mp4` 并更新该工程的事件文件。可加 `--4k`。已有 H.264 章片可把 `project` 换成 `video` 并写明预期帧数 `frames`。片子必须同规格、同帧率。
 
 ```json
-{"fps":60,"ratio":"4:3","chapters":[{"project":"01","audio":"01/mix.wav"},{"project":"02","audio":"02/mix.wav"}]}
+{"fps":60,"ratio":"4:3","chapters":[{"project":"01","audio":"01/out/cache/mix.wav"},{"project":"02","audio":"02/out/cache/mix.wav"}]}
 ```
 
 每章可写 `entry`、`changed`、`host`、`hostBox`、`hostMask`。声音逐章按帧数补静音或截齐，也可改为在顶层给一条 `audio` 或明确 `"silent":true`。不取章片里的音轨。视频直接拼接，整条声音只编码一次，帧数或时间戳不合就停。保留旁边的 `film.chapters.json` 供核对接缝。
@@ -35,7 +35,7 @@
 node kit/ch.mjs render "$PROJ" --profile
 ```
 
-它会实际渲染和编码，结束时丢弃临时片，保留现有成片和事件文件。要同时保存新片才加 `--export --out 路径.mp4`，这会正常更新工程的 `out/events.json`。单独诊断默认不带音频，需要测混音封装时加 `--audio 音轨路径`。
+它会实际渲染和编码，结束时丢弃临时片，保留现有成片和事件文件。要同时保存新片才加 `--export --out 路径.mp4`，这会正常更新工程的 `out/report/events.json`。单独诊断默认不带音频，需要测混音封装时加 `--audio 音轨路径`。
 
 ## 先找时间，再看证据
 

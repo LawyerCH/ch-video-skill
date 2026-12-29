@@ -9,10 +9,10 @@ const usage=`node kit/ch.mjs assets add <PROJ> --id <id> --kind audio|image|vide
   [--layer product] [--author NAME] [--title TITLE] [--source URL] [--license-url URL] [--in SEC --out SEC] [--edits TEXT]
   [--verify verified|private|unverified] [--unused]
 node kit/ch.mjs assets verify <PROJ> [--strict]
-node kit/ch.mjs assets credits <PROJ> [--out path | --stdout] [--force] (default: CREDITS.md)
+node kit/ch.mjs assets credits <PROJ> [--out path | --stdout] [--force] (default: out/CREDITS.md)
   Relative paths resolve inside PROJ. External absolute inputs are copied to PROJ/assets. Default verification status is unverified.
   Missing or changed files fail verification. --strict also fails on unverified items.
-  Credits include verified final assets and catalog clips from out/audio-used.json.
+  Credits include verified final assets and catalog clips from out/report/audio-used.json.
   JSON stdout. Exit 0 success, 1 invalid input or verification failure.`;
 function url(s){
  if(!s)return '';
@@ -101,7 +101,7 @@ function run(args=process.argv.slice(2)){
  const used=items.filter(i=>i.usedInFinal!==false),shown=i=>i.verifyStatus==='verified'||i.verifyStatus==='private'&&(/logo|icon|screenshot|标志|图标|截图/i.test(i.role)||i.role==='capture'&&!!url(i.sourceUrl));
  const final=used.filter(shown),kept=used.filter(i=>i.verifyStatus==='private'&&!shown(i)).map(i=>i.id);
  if(fs.existsSync(path.join(root,'out'))){
-  const used=local(root,'out/audio-used.json','output');
+  const used=local(root,'out/report/audio-used.json','output');
   if(fs.existsSync(used)){
    const catalog=library();
    for(const clip of read(used).clips){
@@ -114,9 +114,9 @@ function run(args=process.argv.slice(2)){
  const markdown='# Credits\n\n'+[...new Set(final.map(i=>'- '+[clean(i.id),clean(i.title),clean(i.author),url(i.sourceUrl),clean(i.license),url(i.licenseUrl),clean(i.edits)].filter(Boolean).join(' · ')))].join('\n')+'\n';
  if(o.stdout && o.out!==undefined)throw Error('Choose --stdout or --out');
  if(!o.stdout){
-  const out=o.out??'CREDITS.md';
+  const out=o.out??'out/CREDITS.md';
   const dest=local(root,out,'output');
-  if(o.force||dest===path.join(root,'CREDITS.md')){
+  if(o.force||dest===path.join(root,'out','CREDITS.md')){
    const tmp=dest+'.'+process.pid+'.tmp';
    fs.writeFileSync(tmp,markdown,{flag:'wx'});
    try{fs.renameSync(tmp,dest)}finally{fs.rmSync(tmp,{force:true})}

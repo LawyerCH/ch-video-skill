@@ -20,16 +20,16 @@ if(v.help){
               default event.selector or event.subject as CSS or __OIL_ANCHORS__ key
   handoff     <projectDir> --from CSS-or-anchor --to CSS-or-anchor --at seconds [--fps 60]
   pace        <video.mp4> [--tail 1.2] [--window 2.0] [--out pace.json] [--compare-out file.mp4]
-  script      <projectDir> [--out out/script-rehearsal.html] (Space / click, arrows seek)
+  script      <projectDir> [--out out/cache/script-rehearsal.html] (Space / click, arrows seek)
   Common      [--fps 60] [--ratio 16:9|9:16|3:4|1:1] [--width W --height H]
-              [--entry index.html] default out/<mode>.json or out/stills.jpg
+              [--entry index.html] default out/report/<mode>.json or out/report/stills.jpg
   Exit 0 success including advisories, 1 invalid input or render failure.`);
   process.exit(0);
 }
 if(project && mode==="pace"){ pace();process.exit(0); }
 if(project && mode==="script"){ rehearsal();process.exit(0); }
 if(!project || !["stills","animatic","trajectory","handoff"].includes(mode)) throw Error("See node kit/ch.mjs preview --help");
-const out=resolve(v.out||join(project,"out",mode+(mode==="stills"?".jpg":".json")));
+const out=resolve(v.out||join(project,"out","report",mode+(mode==="stills"?".jpg":".json")));
 const args=["fps","ratio","width","height","entry"].flatMap(k=>v[k]?["--"+k,v[k]]:[]);
 const result=JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL("./dom-render.mjs",import.meta.url)),project,...args,
   "--inspect",JSON.stringify({...v,mode,out})],{encoding:"utf8",maxBuffer:128*1024*1024}));
@@ -76,10 +76,10 @@ function pace(){
   console.log(JSON.stringify(report));
 }
 function rehearsal(){
-  const output=resolve(v.out||join(project,"out/script-rehearsal.html"));
+  const output=resolve(v.out||join(project,"out/cache/script-rehearsal.html"));
   const {cues,source,duration}=scriptCues(project);
   if(!source)throw Error("No usable script cues");
-  const audio=["voice.wav","out/mix.wav"].map(x=>join(project,x)).find(existsSync);
+  const audio=["voice.wav","out/cache/mix.wav"].map(x=>join(project,x)).find(existsSync);
   const url=audio?relative(dirname(output),audio).replaceAll("\\","/").split("/").map(encodeURIComponent).join("/"):null;
   mkdirSync(dirname(output),{recursive:true});
   const ui=readFileSync(new URL("../templates/ui.css",import.meta.url),"utf8");

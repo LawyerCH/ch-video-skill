@@ -68,7 +68,7 @@ node kit/ch.mjs sticker 键盘.png --look outline --out 键盘-贴图.png
 
 **界面用截图还是简化着画，看手机上读不读得清。** 要看的那一处能放大到读得清，就用真截图，裁到只剩那一处。读不清就别放，改用真 logo 加一小块简化的界面：只留这一步真会点、真会变的东西，照真实操作来动，旁边标“示意”。
 
-**logo 保持原样。** 不改颜色、不拉伸、不拆开重画；底色太深看不清，换官方的反白版。拿不到就去它的品牌素材页下 SVG（搜“名字 brand assets”）。讲到哪个产品才放哪个，别摆得像两家合作或官方出品。logo 和产品截图用 `assets add … --role logo --license 商标归原公司 --verify private` 登记，截图写 `--role screenshot`，来源写官网，这样才会进 `CREDITS.md`。别的 `private` 不写进署名，出片回执的 `privateAssets` 里会点名。
+**logo 保持原样。** 不改颜色、不拉伸、不拆开重画；底色太深看不清，换官方的反白版。拿不到就去它的品牌素材页下 SVG（搜“名字 brand assets”）。讲到哪个产品才放哪个，别摆得像两家合作或官方出品。logo 和产品截图用 `assets add … --role logo --license 商标归原公司 --verify private` 登记，截图写 `--role screenshot`，来源写官网，这样才会进 `out/CREDITS.md`。别的 `private` 不写进署名，出片回执的 `privateAssets` 里会点名。
 
 视频抠像要 macOS 14 以上，别的系统找本来就是透明底的。照片自动认不准时，沿轮廓报点：
 
@@ -97,6 +97,6 @@ node kit/ch.mjs cutout 相机.jpg --out 相机.png --points "6,40 9,28 18,20 …
 ## 三、合规与发布前核验
 
 - `node kit/ch.mjs stock` 的 `verified` 表示解码与 SHA-256 及元数据许可过滤通过；**对外公开发布商业广告前，仍须人工复核原链接页的人物肖像权、商标权与第三方条款**。
-- 外部素材先登记，私有原声用 `--verify private`。deliver 和 export 共用守卫，按路径和摘要对照渲染请求、外部拟音、配乐和口播，外部路径导入的原声按副本摘要比对。未使用的预加载也会计入请求，先移除多余引用。无清单时查看 `assetCoverage.uncovered`，须另行核对授权。内置实录和配乐在混音时按目录摘要校验。正式导出后逐项核对 `out/audio-used.json`（有用音记录时）和 `CREDITS.md`，空署名不能证明已获授权。
+- 外部素材先登记，私有原声用 `--verify private`。deliver 和 export 共用守卫，按路径和摘要对照渲染请求、外部拟音、配乐和口播，外部路径导入的原声按副本摘要比对。未使用的预加载也会计入请求，先移除多余引用。无清单时查看 `assetCoverage.uncovered`，须另行核对授权。内置实录和配乐在混音时按目录摘要校验。正式导出后逐项核对 `out/report/audio-used.json`（有用音记录时）和 `out/CREDITS.md`，空署名不能证明已获授权。
 
 导出页只加载本地、内嵌和当前页面生成的资源。CSS 背景、视频、音频和绘制到画布的外部文件应先导入项目。浏览器实际请求的本地媒体也包括预加载项，有清单时请一并登记。清单与摘要只证明文件和声明一致，发行授权由发布者核对。

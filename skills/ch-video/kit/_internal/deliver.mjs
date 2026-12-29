@@ -92,11 +92,11 @@ if (opts.help) {
     "Options:\n" +
     "  Formal delivery writes out/final.mp4, out/final.mp3 (podcast audio when the film has sound)\n" +
     "  and out/final.srt (subtitles from subtitles.srt or the visible [data-oil-subtitle] element).\n" +
-    "  Full and --fast write out/cut-seams.jpg and its review.html inspection section.\n" +
-    "  Nonempty cues.events also writes out/sfx-stem.wav (cached with mix.wav)\n" +
+    "  Full and --fast write out/report/cut-seams.jpg and its review.html inspection section.\n" +
+    "  Nonempty cues.events also writes out/cache/sfx-stem.wav (cached with mix.wav)\n" +
     "  --draft-check      Half-size draft at project frame rate, with lint, DOM and pacing checks\n" +
     "  --range-frames start:end [--global-frame-offset n]   Integer frame excerpt\n" +
-    "  --range a..b       Render a 60fps excerpt to out/range.mp4\n" +
+    "  --range a..b       Render a 60fps excerpt to out/cache/range.mp4\n" +
     "  --ratio <r>        16:9 | 9:16 | 3:4 | 4:3 | 4:5 | 1:1\n" +
     "  --width/--height   Custom even pixel dimensions\n" +
     "  --fps <n>          Output frame rate (default: 60)\n" +
@@ -142,14 +142,14 @@ localAssets.local(projDir,".","dir");
 const excerpt=opts.range??opts["range-frames"];
 const formal=!opts["draft-check"]&&!excerpt;
 const frameArgs=["range-frames","global-frame-offset"].flatMap(k=>opts[k]!=null?["--"+k,opts[k]]:[]);
-const outDir = join(projDir, "out");
+const outDir = join(projDir, "out"), reportDir = join(outDir, "report"), cacheDir = join(outDir, "cache"), lookDir = join(outDir, "look");
 const tx=transaction();
-const dest=resolve(opts.out||join(outDir,excerpt?"range.mp4":opts["draft-check"]?"draft.mp4":"final.mp4"));
+const dest=resolve(opts.out||join(outDir,excerpt?"cache/range.mp4":opts["draft-check"]?"cache/draft.mp4":"final.mp4"));
 const destAudio=dest.replace(/\.mp4$/i,".mp3"),destSrt=dest.replace(/\.mp4$/i,".srt");
 let assetCoverage;
 try{
-  if(formal)for(const file of ["out/final.mp4","out/final.mp3","out/final.srt","review.html","CREDITS.md"]){
-    if(file.startsWith("out/")&&!await exists(outDir))continue;
+  if(formal)for(const file of ["out/final.mp4","out/final.mp3","out/final.srt","out/review.html","out/CREDITS.md"]){
+    if(!await exists(outDir))continue;
     if(await exists(localAssets.local(projDir,file,"output")))throw Error("已有交付物 "+file);
   }
   if(!/\.mp4$/i.test(dest))throw Error("Expected an MP4 video destination");
@@ -164,7 +164,7 @@ try{
   console.log(JSON.stringify({...classify({issues:[{code:"missing-input",detail:error.message}]}),stage,error:error.message}));
   process.exit(1);
 }
-localAssets.local(projDir,"out","mkdir");
+for(const d of [outDir,reportDir,cacheDir,lookDir])localAssets.local(projDir,d.slice(projDir.length+1),"mkdir");
 localAssets.local(dirname(dest),".","mkdir");
 const t0 = performance.now();
 
@@ -240,12 +240,12 @@ function writeCard(ok,report={},warnings=[]){
   if(!ok&&!report.blocking?.length)rows.push("- 检查 "+stage+" 阶段错误并重试。");
   rows.push("只有“阻断”要改。建议看一眼就行，改不改由你定，不用写理由。");
   const card=rows.join("\n")+"\n";
-  writeFileSync(localAssets.local(projDir,"out/qa-summary.md","output"),card);
+  writeFileSync(localAssets.local(projDir,"out/report/qa-summary.md","output"),card);
   if (!declared.length && report.video) {
     // Preserve the first completed audit before any subsequent exemption or rerun.
     const baseline=opts["draft-check"]?"draft-audit":"audit";
     try {
-      writeFileSync(localAssets.local(projDir,"out/"+baseline+".unexempted.json","output"),
+      writeFileSync(localAssets.local(projDir,"out/report/"+baseline+".unexempted.json","output"),
         JSON.stringify(report,null,2)+"\n",{flag:"wx"});
     } catch (e) { if(e.code!=="EEXIST")throw e }
   }
@@ -297,7 +297,7 @@ async function runStep(label, script, args, allowFail = false) {
 
 // Doubtful moments with pictures. A failed look never holds up a delivery.
 async function lookAt(video,name){
-  const s0=performance.now(),dir=join(outDir,"look-"+name);
+  const s0=performance.now(),dir=join(lookDir,name);
   try{
     const args=[video,...(opts.fast?[]:[projDir]),"--json","--name",name+".mp4","--out",dir];
     if(opts.entry)args.push("--entry",opts.entry);
@@ -319,8 +319,8 @@ const lintRes = await runStep("lint", "audit.mjs", ["--lint", projDir]);
 
 // 2. Audio synth (if cues.json exists) + 3. DOM geometry pre-check in parallel!
 const cuesPath = join(projDir, "cues.json");
-let mixPath = opts.premix?resolve(opts.premix):join(outDir,"mix.wav");
-const domAuditPath = join(outDir, "dom-audit.json");
+let mixPath = opts.premix?resolve(opts.premix):join(cacheDir,"mix.wav");
+const domAuditPath = join(reportDir, "dom-audit.json");
 const hasCues = await exists(cuesPath);
 
 if(excerpt && opts["draft-check"]) throw Error("Choose either --range or --draft-check");
@@ -337,7 +337,7 @@ const authored=kitManifest.json(join(projDir,"events.json"));
 const plan=excerpt?null:durationPlan(probe,cues,signal?.duration,authored?.timeMap?.end??authored?.duration);
 stage="style";
 const activeStyle=opts.style?kitManifest.resolve({styles:[kitManifest.load(opts.style)]}):null;
-const runtimePath=join(outDir,"events.json");
+const runtimePath=join(reportDir,"events.json");
 const previousStamp=activeStyle?await stat(runtimePath,{bigint:true}).then(s=>s.mtimeNs,()=>null):null;
 async function recordStyle(){
   if(!activeStyle)return;
@@ -348,9 +348,9 @@ async function recordStyle(){
     ledger.runtimeEffectiveStyle=runtime;
     ledger.effectiveStyle={...activeStyle.effectiveStyle,...runtime};
   }
-  kitManifest.save(join(outDir,"effective-style.json"),ledger);
+  kitManifest.save(join(cacheDir,"effective-style.json"),ledger);
 }
-const cachePath=join(outDir,".audio-cache.json");
+const cachePath=join(cacheDir,".audio-cache.json");
 const voDuration=opts.vo?signal.duration:null;
 const pending=[];
 let stemTmp,podcastAudio=null,subtitleOut=null;
@@ -388,14 +388,15 @@ function receipt(){
 async function prepareAudio(){
   stage="audio";
   if(opts.premix){audioStatus="premix";return}
-  for(const name of [".audio-cache.json","mix.wav","sfx-stem.wav","audio-used.json"])localAssets.local(outDir,name,"output");
+  for(const name of [".audio-cache.json","mix.wav","sfx-stem.wav"])localAssets.local(cacheDir,name,"output");
+  localAssets.local(reportDir,"audio-used.json","output");
   const cached=await readFile(cachePath,"utf8").then(JSON.parse).catch(()=>null);
   const mix=await stat(mixPath).catch(()=>null);
-  const stemPath=join(outDir,"sfx-stem.wav");
+  const stemPath=join(cacheDir,"sfx-stem.wav");
   const stem=await stat(stemPath).catch(()=>null);
   if(mix&&(cached?.generator!=="oil-video-8.0.1"||cached.sha256!==localAssets.hash(mixPath)))
-    throw Error("Unknown out/mix.wav. Preserve it or pass --premix explicitly");
-  if(stem&&cached?.stem?.sha256!==localAssets.hash(stemPath))throw Error("Unknown out/sfx-stem.wav");
+    throw Error("Unknown out/cache/mix.wav. Preserve it or pass --premix explicitly");
+  if(stem&&cached?.stem?.sha256!==localAssets.hash(stemPath))throw Error("Unknown out/cache/sfx-stem.wav");
   if(!hasCues&&!opts.vo)return;
   const spec=hasCues?await readFile(cuesPath,"utf8"):JSON.stringify({duration:JSON.parse(smoke.stdout).duration,groove:{preset:"none"},events:[]});
   const pageGroups=(probe.events??[]).filter(e=>e.attributes?.soundGroup),tone=activeStyle?.values.audio?.groupTone;
@@ -409,18 +410,18 @@ async function prepareAudio(){
   if(!imported && stemMatches && mix && cached?.signature===signature && mix.size===cached.size && mix.mtimeMs===cached.mtimeMs){
     audioStatus="cached"; return;
   }
-  const input=hasCues?cuesPath:tx.temp(join(outDir,".vo-cues.json"));
+  const input=hasCues?cuesPath:tx.temp(join(cacheDir,".vo-cues.json"));
   if(!hasCues) await writeFile(input,spec);
   const tmp=tx.temp(mixPath);
   if(needsStem)stemTmp=tx.temp(stemPath);
-  tx.protect(join(outDir,"audio-used.json"));
-  const args=[input,tmp];
+  tx.protect(join(reportDir,"audio-used.json"));
+  const args=[input,tmp,"--usage",join(reportDir,"audio-used.json")];
   if(needsStem)args.push("--sfx-stem",stemTmp);
   if(vo) args.push("--vo",vo);
   if(voDuration)args.push("--min-duration",String(voDuration));
   if(opts["duck-db"]) args.push("--duck-db="+opts["duck-db"]);
   if(pageGroups.length){
-    const ledger=tx.temp(join(outDir,".sound-groups.json"));
+    const ledger=tx.temp(join(cacheDir,".sound-groups.json"));
     await writeFile(ledger,JSON.stringify(pageGroups));
     args.push("--events",ledger);
   }
@@ -469,7 +470,7 @@ if (opts["draft-check"]) {
   validateRender(rendered,draftVideo);
   await recordStyle();
 
-  const draftAuditPath = join(outDir, "draft-audit.json");
+  const draftAuditPath = join(reportDir, "draft-audit.json");
   const stageSize=JSON.parse(preDom.stdout);
   const draftAuditArgs = [draftVideo, projDir,draftAuditPath,"--width",String(stageSize.width),"--height",String(stageSize.height), "--dom-report", domAuditPath, "--allow-custom-dim", "--draft-mode"];
   draftAuditArgs.push(...exceptions,"--plan",JSON.stringify(rendered),...audioArgs);
@@ -489,7 +490,7 @@ if (opts["draft-check"]) {
       draftVideo:dest,
       domAudit: domAuditPath,
       draftAudit: draftAuditPath,
-      drift: opts.style?join(outDir,"drift-report.json"):undefined,
+      drift: opts.style?join(reportDir,"drift-report.json"):undefined,
     },
     timingsMs: {
       ...timingsMs, lint: lintRes.ms,
@@ -551,7 +552,7 @@ await recordStyle();
 if(excerpt) {
   const warnings=[];
   if(opts.style){
-    const drift=await runStep("style-drift","style-spec.mjs",["drift-check",projDir,"--video",finalVideo,"--style",resolve(opts.style),"--out",join(outDir,"drift-report.json")]);
+    const drift=await runStep("style-drift","style-spec.mjs",["drift-check",projDir,"--video",finalVideo,"--style",resolve(opts.style),"--out",join(reportDir,"drift-report.json")]);
     if(JSON.parse(drift.stdout).forbiddenTransitions.length&&!opts["allow-style-drift"])warnings.push("style-forbidden-transition");
   }
   finish(finalVideo);tx.commit();
@@ -560,8 +561,8 @@ if(excerpt) {
 }
 // 5. The audit reuses dom-audit.json. As soon as it knows the cuts,
 // their contact sheet can run independently of the remaining checks.
-const gridPath = join(outDir, "grid.jpg");
-const auditPath = join(outDir, "audit.json");
+const gridPath = join(reportDir, "grid.jpg");
+const auditPath = join(reportDir, "audit.json");
 const auditArgs = [finalVideo, projDir, auditPath, "--dom-report", domAuditPath];
 auditArgs.push(...exceptions,"--plan",JSON.stringify(planned),...audioArgs);
 if(opts.style)auditArgs.push("--style",resolve(opts.style));
@@ -570,7 +571,7 @@ if (opts.width||opts.height||opts["allow-custom-dim"]) auditArgs.push("--allow-c
 if (opts.readability) auditArgs.push("--readability");
 if (opts.entry && opts.entry !== "index.html") auditArgs.push("--entry", opts.entry);
 
-const seamsPath=join(outDir,"cut-seams.jpg");
+const seamsPath=join(reportDir,"cut-seams.jpg");
 let seamsOk=true;
 const [auditJson, look, gridRes] = await parallel([
   async()=>{
@@ -591,9 +592,9 @@ if(!auditJson.ok){
   process.exitCode=1;
 }else{
 finish(finalVideo);
-const reviewPath = join(projDir, "review.html");
+const reviewPath = join(outDir, "review.html");
 tx.protect(reviewPath);
-const reviewArgs = [projDir, "--title", opts.title, "--video", dest, "--look", join(outDir,"look-final"), "--out", reviewPath];
+const reviewArgs = [projDir, "--title", opts.title, "--video", dest, "--look", join(lookDir,"final"), "--out", reviewPath];
 if (await exists(join(outDir, "slow-hero.mp4"))) reviewArgs.push("--slow", join(outDir, "slow-hero.mp4"));
 if (await exists(join(outDir, "cmp-directions.png"))) reviewArgs.push("--cmp", join(outDir, "cmp-directions.png"));
 const reviewRes = await runStep("review", "build-review.mjs", reviewArgs,"审片页");
@@ -611,7 +612,7 @@ const summary = {
     grid: gridRes.ok?gridPath:undefined,
     cutSeams: seamsOk?seamsPath:undefined,
     audit: auditPath,
-    drift: opts.style?join(outDir,"drift-report.json"):undefined,
+    drift: opts.style?join(reportDir,"drift-report.json"):undefined,
     review: reviewRes.ok?reviewPath:undefined,
   },
   timingsMs: {

@@ -52,18 +52,18 @@ const frequencies=a=>[...new Set(a)].map(x=>[x,a.filter(y=>y===x).length]).sort(
 const token=(value,when="always")=>({value,strength:"suggested",when});
 function inputs(dir,current=false){
   const read=name=>json(join(dir,name));
-  const local=read("events.json"),rendered=read("out/events.json");
+  const local=read("events.json"),rendered=read("out/report/events.json");
   const video=current&&v.video?resolve(v.video):join(dir,"out/final.mp4");
   const map=rendered?.timeMap;
   const matched=map?.exportId ? resolve(map.output)===video && existsSync(video) &&
     localAssets.hash(localAssets.local(dir,video))===map.sha256 :
     !map?.output || resolve(dir,map.output)===video;
   const manifest=matched?rendered||local:local;
-  const cues=read("cues.json"),audit=current&&v["current-audit"]?JSON.parse(readFileSync(0,"utf8")):read("out/audit.json");
+  const cues=read("cues.json"),audit=current&&v["current-audit"]?JSON.parse(readFileSync(0,"utf8")):read("out/report/audit.json");
   const bound=!!(audit?.sha256&&audit.ruleVersion===ruleVersion&&audit.mode!=="media-only"&&
     (current&&v["current-audit"]||audit.mode==="full"&&matched&&map?.exportId&&audit.exportId===map.exportId)&&
     existsSync(video)&&localAssets.hash(localAssets.local(dir,video))===audit.sha256);
-  const dom=read("out/dom-audit.json");
+  const dom=read("out/report/dom-audit.json");
   const list=Array.isArray(manifest)?manifest:manifest?.events??[];
   // Lightweight transition ledgers provide type evidence but no authored timeline.
   const events=eventsApi.normalize(list.filter(e=>e.layer||!(e.type||e.transitionType||e.transition||e.kind==="transition")));
@@ -171,11 +171,11 @@ function evidence(input){
   });
   if(frames.some(f=>f.mae>18 || f.error)) issues.push("frame mismatch");
   const aligned=!!media && !!runtime && frames.length>0 && frames.every(f=>f.mae!=null) && !issues.some(x=>x.includes("mismatch"));
-  const audioCache=json(join(dir,"out/.audio-cache.json")),mix=join(dir,"out/mix.wav");
+  const audioCache=json(join(dir,"out/cache/.audio-cache.json")),mix=join(dir,"out/cache/mix.wav");
   const mixMatches=audioCache?.generator==="oil-video-8.0.1"&&existsSync(mix)&&statSync(mix).size===audioCache.size&&
     statSync(mix).mtimeMs===audioCache.mtimeMs&&localAssets.hash(localAssets.local(dir,mix))===audioCache.sha256;
   // A matching output file alone cannot prove which cue sheet produced it.
-  const voice=resolve(dir,"voice.wav"),key=json(join(dir,"out/effective-style.json"))?.cacheKey;
+  const voice=resolve(dir,"voice.wav"),key=json(join(dir,"out/cache/effective-style.json"))?.cacheKey;
   const pageGroups=events.filter(e=>e.attributes?.soundGroup);
   const signatureMatches=!!(cues && mixMatches && [null,...(existsSync(voice)?[voice,realpathSync(voice)]:[])].some(vo=>{
     const stat=vo?statSync(vo):null;
@@ -209,7 +209,7 @@ function solidColor(value){
 }
 function observations(input,ev){
   const rows=[];
-  const report=json(join(input.dir,"out/trajectory.json"));
+  const report=json(join(input.dir,"out/report/trajectory.json"));
   if(ev?.aligned && report && report.width===ev.media.width && report.height===ev.media.height && Math.abs(report.fps-ev.media.fps)<.1){
     for(const track of report.tracks||[]){
       const e=input.events.find(e=>e.layer==="authored" && e.id===track.id && e.subject===track.subject && e.kind===track.kind);

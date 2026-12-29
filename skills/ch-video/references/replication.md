@@ -9,7 +9,7 @@
 | 目标 | 做法 | 交付物 |
 | --- | --- | --- |
 | **学习沉淀风格包**（长期复用） | 用 `style-spec.mjs learn-video` 抽离视觉/节奏/声音指纹 + 人工/Agent 精读图版提炼非题材语法 | 通过 `validate` 的独立风格拓展包（`SKILL.md` + `VIDEO_STYLE.md` + `style.tokens.json` + `preview.jpg` + `evidence.json`） |
-| **同款换题材**（借节奏与镜头语法） | 加载学出的风格包 + 沿用呼吸结构与核心交互原语，彻底替换为新产品/新文案/新真源素材 | 新题材成片 + `review.html` + `drift-check` 反照抄通过 |
+| **同款换题材**（借节奏与镜头语法） | 加载学出的风格包 + 沿用呼吸结构与核心交互原语，彻底替换为新产品/新文案/新真源素材 | 新题材成片 + `out/review.html` + `drift-check` 反照抄通过 |
 | **1:1 高保真复刻**（对齐参考片） | 以参考片为唯一基准，跳过多方向比稿，严格对齐分辨率、帧率、时长、构图、运镜、转场与声音气质 | 复刻成片 + 同帧上下对照图 + 左右同播片 `out/look-ref/compare.mp4` |
 
 ---
@@ -63,4 +63,4 @@ node <SKILL>/kit/ch.mjs style learn-video <REF_VIDEO.mp4> \
 ```bash
 node <SKILL>/kit/ch.mjs look <REF_VIDEO.mp4> <PROJ>/out/final.mp4 --labels "参考,复刻" --out <PROJ>/out/look-ref
 ```
-- 逐格核对 `out/look-ref/` 里的对照图和 `compare.mp4`，按 [review-and-collab.md](review-and-collab.md) 请人看过、改过一轮，重新核对该版交付生成的 `review.html`。
+- 逐格核对 `out/look-ref/` 里的对照图和 `compare.mp4`，按 [review-and-collab.md](review-and-collab.md) 请人看过、改过一轮，重新核对该版交付生成的 `out/review.html`。

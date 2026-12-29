@@ -68,10 +68,10 @@ if (cliOpts.help) {
   console.log(
     "Usage:\n" +
     "  node kit/ch.mjs audit --lint <project-dir>\n" +
-    "  node kit/ch.mjs audit --dom <project-dir> [--ratio 16:9|9:16|3:4|4:3|4:5|1:1] [--samples 16] [--out dom-audit.json]\n" +
+    "  node kit/ch.mjs audit --dom <project-dir> [--ratio 16:9|9:16|3:4|4:3|4:5|1:1] [--samples 16] [--out out/report/dom-audit.json]\n" +
     "  node kit/ch.mjs audit <video.mp4> <project-dir> [audit.json] [options]\n\n" +
     "Options:\n" +
-    "  Full audit checks out/events.json boundaries ±1 frame or up to 32 detected cuts. confirmed corrupt frames block, snaps are advisory.\n" +
+    "  Full audit checks out/report/events.json boundaries ±1 frame or up to 32 detected cuts. confirmed corrupt frames block, snaps are advisory.\n" +
     "  Audio monoFoldDropDb advises above 4 dB (100 ms sliding windows)\n" +
     "  --lint                 Static anti-slop & determinism source check\n" +
     "  --dom                  Headless Chrome DOM/SVG/transition geometry check\n" +
@@ -285,7 +285,7 @@ if (mode === "lint") {
 if (mode === "dom") {
   const targetDir = pos[0];
   if (!targetDir) {
-    console.error("Usage: node kit/ch.mjs audit --dom <project-dir> [--ratio 16:9|9:16|3:4|4:3|4:5|1:1] [--width W --height H] [--samples 16] [--out dom-audit.json]");
+    console.error("Usage: node kit/ch.mjs audit --dom <project-dir> [--ratio 16:9|9:16|3:4|4:3|4:5|1:1] [--width W --height H] [--samples 16] [--out out/report/dom-audit.json]");
     process.exit(1);
   }
   const dom = await runDomCheck(resolve(targetDir), {
@@ -316,7 +316,7 @@ const absDir = localAssets.local(projectDir,".","dir");
 const incomplete=[],integrityIssues=[];
 const mediaOnly=!!cliOpts["media-only"],draftMode=!!cliOpts["draft-mode"];
 const requested=cliOpts.plan?JSON.parse(cliOpts.plan):{};
-const sidecar=existsSync(join(absDir,"out"))?await optionalProjectJson("out/events.json"):null;
+const sidecar=existsSync(join(absDir,"out"))?await optionalProjectJson("out/report/events.json"):null;
 const digest=localAssets.hash(absVideo);
 const boundMap=sidecar?.timeMap?.sha256===digest?sidecar.timeMap:{};
 const context={...boundMap,...requested};
@@ -632,7 +632,7 @@ if(aStream){
       if(i>=4799&&stereo>4800*1e-8)max=Math.max(max??0,10*Math.log10(stereo/Math.max(mono,stereo*1e-12)));
     }
     if(max!==null)audioMetrics.monoFoldDropDb=Number(max.toFixed(3));
-    const mix=cliOpts.mix?localAssets.local(dirname(resolve(cliOpts.mix)),basename(cliOpts.mix)):existsSync(join(absDir,"out"))?localAssets.local(absDir,"out/mix.wav","output"):null;
+    const mix=cliOpts.mix?localAssets.local(dirname(resolve(cliOpts.mix)),basename(cliOpts.mix)):existsSync(join(absDir,"out"))?localAssets.local(absDir,"out/cache/mix.wav","output"):null;
     const useMix=mix!==null&&existsSync(mix);
     const samples=useMix?execFileSync("ffmpeg",["-v","error","-i",mix,"-ac","2","-ar","48000","-f","f32le","-"],{maxBuffer:512*1024**2}):pcm;
     const count=samples.length/4,tail=Math.min(count,2*3840);
@@ -679,8 +679,8 @@ if(cliOpts.vo){
   audioMetrics.voSourceAbruptEnd=audioMetrics.endRmsDbfs< -60&&src.tail(150)> -22&&
     src.tail(25)>src.tail(150)-6&&audioMetrics.voSourceEndRmsRatio>.35;
   if(cliOpts.stem)audioMetrics.sfxStemPeakDbfs=levels(localAssets.local(absDir,cliOpts.stem)).peak;
-  else if(cuesObj?.events?.length&&existsSync(join(absDir,"out","sfx-stem.wav")))
-    audioMetrics.sfxStemPeakDbfs=levels(localAssets.local(absDir,"out/sfx-stem.wav")).peak;
+  else if(cuesObj?.events?.length&&existsSync(join(absDir,"out","cache","sfx-stem.wav")))
+    audioMetrics.sfxStemPeakDbfs=levels(localAssets.local(absDir,"out/cache/sfx-stem.wav")).peak;
 }
 
 // 4. Static lint scan
@@ -821,8 +821,8 @@ for(const key of ["allowLongStill","allowStaticFraming","allowAbruptSnap","allow
   if(entry?.enabled!==false&&typeof reason==="string"&&reason.trim())auditExemptions[key]=reason.trim();
   else if(entry&&entry.enabled!==false)warnings.push("missing-exemption-reason:"+key);
 }
-const eventsPath=join(absDir,"out","events.json");
-const manifest=existsSync(eventsPath)?await optionalProjectJson("out/events.json"):
+const eventsPath=join(absDir,"out","report","events.json");
+const manifest=existsSync(eventsPath)?await optionalProjectJson("out/report/events.json"):
   (await optionalProjectJson("events.json"))??{};
 // A slow-motion export may have replaced the sidecar after final.mp4 was rendered.
 // Its authored events still use source seconds, but its range/slow map belongs to that export only.
@@ -1163,7 +1163,7 @@ async function optionalProjectJson(name){
   });
 }
 if(music&&music.mode!=='excerpt'&&existsSync(join(absDir,'out'))){
-  const used=await optionalProjectJson('out/audio-used.json');
+  const used=await optionalProjectJson('out/report/audio-used.json');
   if(used?.generator==='oil-audio-kit'&&used.musicCoverage){
     audioMetrics.musicCoverage=used.musicCoverage;
     audioMetrics.duckingStats=used.duckingStats;
@@ -1284,8 +1284,8 @@ const data = {
 const finalOutJson = cliOpts.out || outJson;
 if (finalOutJson) await mkdir(dirname(resolve(finalOutJson)), {recursive:true});
 if(cliOpts.style){
-  localAssets.local(absDir,"out","mkdir");
-  const driftPath=localAssets.local(absDir,"out/drift-report.json","output");
+  localAssets.local(absDir,"out/report","mkdir");
+  const driftPath=localAssets.local(absDir,"out/report/drift-report.json","output");
   const res=spawnSync(process.execPath,[fileURLToPath(new URL("./style-spec.mjs",import.meta.url)),
     "drift-check",absDir,"--style",resolve(cliOpts.style),"--current-audit","--video",absVideo],
     {encoding:"utf8",input:JSON.stringify({...data,...classify(findings)}),maxBuffer:32e6});

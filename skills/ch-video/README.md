@@ -26,9 +26,10 @@ Windows PowerShell 用 `npx.cmd skills add LawyerCH/ch-video-skill`。也可以�
 
 从 [SKILL.md](SKILL.md) 开始。默认不运行 TTS；用户自带口播音频就用 `deliver --vo <音频>` 合入，没有音频也能做纯画面+配乐/音效。只有用户明确要合成配音时，先 `tts estimate` 看费用/耗时，再选云端或本地；云端默认男声许南川（`--gender male`），用户指定女声才用龙安风悦（`--gender female`）。做动画时用 `try` 试一段、`cues` 排声音、`deliver` 出三件套，`look` 查画面和声音。口播与配音见 [voiceover.md](references/voiceover.md)，风格与参考片学习见 [style-spec.md](references/style-spec.md) 和 [replication.md](references/replication.md)，底层命令见 [troubleshooting.md](references/troubleshooting.md)。
 
+- 生成物统一收在工程目录的 `out/` 下：交付件（`final.mp4/mp3/srt`、`review.html`、`CREDITS.md`）在 `out/` 顶层，`out/report/` 放检查报告与审计 JSON，`out/cache/` 放草稿、混音与中间缓存，`out/look/` 放看片结果，`out/versions/` 放上一版交付。工程根只留自己写的源文件。
 - `deliver` 输出 `out/final.mp4`、有声音时的 `out/final.mp3` 与 `out/final.srt`。字幕优先取工程根目录 `subtitles.srt`，否则从页面可见的 `[data-oil-subtitle]` 实时采样；单独导出用 `node kit/ch.mjs subtitles <工程目录>`。
 - 兼容名保留：`~/.oil-video/`、`/__kit__/oil-runtime.js`、`OIL_*` 环境变量、风格协议的 `base_skill: oil-video-v2`。
-- `blocking` 与必需核验决定退出码，`advisory` 只是建议。草稿会明确标识，24 fps 可正式交付；旧版在再次交付时自动收进 `versions/`。
+- `blocking` 与必需核验决定退出码，`advisory` 只是建议。草稿会明确标识，24 fps 可正式交付；旧版在再次交付时自动收进 `out/versions/`。
 
 ## 依赖与配置
 

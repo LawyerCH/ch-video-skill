@@ -32,7 +32,7 @@ const { values: opts, positionals: [cuesFile, outWav] } = parseArgs({
   allowPositionals: true,
   options: {
     help: { type: "boolean", short: "h" },
-    ...Object.fromEntries("min-duration mood bpm-min bpm-max query material action surface energy exclude limit sfx-stem band floor-db top-db window-ms rate out events tone fps from count every".split(" ").map(k=>[k,{type:"string"}])),
+    ...Object.fromEntries("min-duration mood bpm-min bpm-max query material action surface energy exclude limit sfx-stem band floor-db top-db window-ms rate out usage events tone fps from count every".split(" ").map(k=>[k,{type:"string"}])),
     vo: { type: "string" },
     "duck-db": { type: "string" },
     lufs: { type: "string" },
@@ -50,9 +50,9 @@ if (opts.help) {
     "       node kit/ch.mjs audio key <music-file>  Key, tuning and beat of your own music\n" +
     "  {type:group, id, at:[sec,...], land?}: several things appearing one after another, as one phrase. Omit at/land when the page registers the same id with OilKit.events.group.\n" +
     "    Pitch, tone, level, frame alignment and the rest before a landing are automatic. Optional shape rise|fall|wave|steady, tone keys|mallet|chip|glass, hush:false, db (trim), variant 0|1|2.\n" +
-    "    --events <out/events.json> supplies page groups, --tone the style's default, --fps the picture rate (60).\n" +
+    "    --events <out/report/events.json> supplies page groups, --tone the style's default, --fps the picture rate (60).\n" +
     "       node kit/ch.mjs audio music-search [--mood TEXT] [--bpm-min N] [--bpm-max N] [--energy low|medium|high] [--limit 6]\n" +
-    "  music: track (reviewed catalog ID) or file, inSec, outSec, at, endSec, loop, mode (continuous/excerpt), normalize (catalog default true), db, fadeIn, fadeOut, duckDb, mergeGapMs/preRollMs/releaseMs (220/80/200), duckMode (phrase by default with --vo, or continuous). Writes audio-used.json beside mix.\n" +
+    "  music: track (reviewed catalog ID) or file, inSec, outSec, at, endSec, loop, mode (continuous/excerpt), normalize (catalog default true), db, fadeIn, fadeOut, duckDb, mergeGapMs/preRollMs/releaseMs (220/80/200), duckMode (phrase by default with --vo, or continuous). Writes audio-used.json beside mix, or to --usage.\n" +
     "  music.sections: [{from,to,db=0,lpfHz?}] ascending project seconds, 180 ms cosine transitions\n" +
     "  --vo never boosts action Foley. Ceiling -24 dBFS. Use events:[] for no Foley.\n" +
     "  Studio Foley: silk-shift (transition), soft-glide, pointer-click, card-lift, card-drop, ui-pop, pen-stroke (matte nib on paper), brush-sweep (felt highlighter). --min-duration <seconds> extends the mix for VO.\n" +
@@ -1023,8 +1023,9 @@ const tmpDir = await mkdtemp(join(tmpdir(), "oil-audio-v24-"));
 try {
   const outAbs = resolve(outWav);
   await mkdir(dirname(outAbs), { recursive: true });
-  const usagePath=join(dirname(outAbs),'audio-used.json');
-  const existingUsage=await readFile(localAssets.local(dirname(outAbs),'audio-used.json','output'),'utf8')
+  const usagePath=opts.usage?resolve(opts.usage):join(dirname(outAbs),'audio-used.json');
+  await mkdir(dirname(usagePath),{recursive:true});
+  const existingUsage=await readFile(localAssets.local(dirname(usagePath),'audio-used.json','output'),'utf8')
     .then(s=>JSON.parse(s).generator==="oil-audio-kit").catch(e=>{if(e.code==='ENOENT')return null;return false});
   if((src.clips.length||hasGroove||groups)&&existingUsage===false)throw Error("Refusing to overwrite unknown audio-used.json");
   // Dead silence. Music, ambience and the tails of everything before it are gone within a few hundredths of a

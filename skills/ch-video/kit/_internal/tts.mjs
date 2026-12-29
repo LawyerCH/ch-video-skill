@@ -429,7 +429,7 @@ function synthCmd(argv) {
   try { rate = parseRate(opts.rate, DEFAULT_CLOUD_RATE); } catch (e) { fail(e.message); return; }
   const cloudVoice = resolveCloudVoice(opts);
   const outPath = isAbsolute(opts.out || "") ? resolve(opts.out) : opts.out ? resolve(process.cwd(), opts.out) : join(ctx.projAbs, "voice.wav");
-  const rawDir = join(ctx.projAbs, "out");
+  const rawDir = join(ctx.projAbs, "out", "cache");
   const rawPath = opts.raw ? resolve(opts.raw) : join(rawDir, "voice-raw.wav");
   const saved = autoApproved(prefs);
   const hasConsent = saved || opts.approved === true;

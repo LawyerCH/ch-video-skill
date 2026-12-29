@@ -26,6 +26,8 @@ node kit/ch.mjs stock take 工程目录 --sheet 候选.jpg --no 1 --as camera   
 
 **新做一条片子，素材收好、分镜想好，先打开画布给用户看，再做动画。** 长片短片都一样，只改现成片子的一小处不用。把想好的分镜记成 `工程目录/board.json`，一幕一条，写标题、口播、画面上的字，和哪样素材摆在哪，写法见[脚本画布](references/board.md)，已经写了 `分镜.md` 就不用再写。然后运行 `node kit/ch.mjs board 工程目录`，网页会直接在他眼前打开。跟他说一句“画布打开了，大概是这样，想改就在上面改，点右上角复制给我”，**然后接着做，不停下来等**。他说过先给他看、等他确认，才停。他贴回修改，以改后的为准。
 
+**生成物统一收在 `out/`：** 交付件（`out/final.mp4`、`out/final.mp3`、`out/final.srt`、`out/review.html`、`out/CREDITS.md`）在 `out/` 顶层；检查报告和审计 JSON 在 `out/report/`（`qa-summary.md`、`audit.json`、`draft-audit.json`、`dom-audit.json`、`events.json`、`grid.jpg` 等）；草稿、混音和中间缓存（`mix.wav`、`sfx-stem.wav`、`draft.mp4`、`range.mp4`、`script-rehearsal.html`、`.audio-cache.json` 等）在 `out/cache/`；看片结果在 `out/look/`，上一版交付在 `out/versions/`。工程根只放自己写的源文件（`index.html`、`cues.json`、`events.json`、`voice.wav`、`subtitles.srt`、`assets/` 等）。
+
 **正式交付一次给三样：** `out/final.mp4`（成片）、`out/final.mp3`（播客音频，整条混音，有声音时自动生成）、`out/final.srt`（独立字幕，优先取工程根目录的 `subtitles.srt`，否则从页面可见的 `[data-oil-subtitle]` 字幕实时采样）。只跑 `deliver` 就会一起产出，不用另外转码；字幕元素写法和三件套核验见[口播快路](references/voiceover.md)。单出字幕用 `node kit/ch.mjs subtitles 工程目录`。
 
 **先确认本机环境：** 需要 Node.js 22+、Chrome 或 Chromium、ffmpeg 与 ffprobe（ffmpeg 需支持 libx264、aac、drawtext）以及中文字体。环境没装齐时先读 [INSTALL.md](INSTALL.md)，把里面的 AI 提示词交给用户，或按检查清单帮用户安装并验证；不要直接硬跑渲染。
@@ -34,7 +36,7 @@ node kit/ch.mjs stock take 工程目录 --sheet 候选.jpg --no 1 --as camera   
 
 ```bash
 node kit/ch.mjs look 工程目录              # 网页工程先看粗片，改完再跑同一句，自动核对可沿用的片段
-node kit/ch.mjs look 成片.mp4              # 找可疑的地方，图和文字放在成片旁的 look-片名/
+node kit/ch.mjs look 成片.mp4              # 找可疑的地方，图和文字放在成片旁的 look/<片名>/
 node kit/ch.mjs look 改前.mp4 改后.mp4      # 改完对比，看毛病还在不在
 ```
 

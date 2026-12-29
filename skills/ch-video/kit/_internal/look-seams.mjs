@@ -53,7 +53,7 @@ export async function inspectSeams(info,o,sheet){
     const d=from&&to?Math.hypot(to[0]-from[0],to[1]-from[1]):null;
     return {frame,from,to,distance:d===null?null:+d.toFixed(2),jump:d===null?null:d>threshold};
   }
-  const dir=local(resolve(o.out||join(root,"look-"+name)),"mkdir");
+  const dir=local(resolve(o.out||join(root,"look",name)),"mkdir");
   const save=name=>assets.local(dir,name,"output");
   const seams=[],lines=["# 换章接缝","","帧号从 0 开始。黄色标出相邻两章的末帧和首帧。光标单帧位移超过画面对角线的 3.5%（"+threshold.toFixed(1)+" 像素）会提醒复查。"];
   for(const f of new Set(cuts)){

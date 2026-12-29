@@ -50,7 +50,7 @@
    ```
 
    macOS 用内置 `say`（默认优先男声 `Reed`，可 `--local-voice Tingting` 等指定女声或别的音色；`--local-voice Reed` 也能识别）；Linux 需先装 `espeak-ng`（默认音色 `cmn`）。`--local-rate` 为每分钟词数，默认 210。无网络、无登录也能产出可用 `voice.wav`，只是音色与停顿较机械；本地引擎不可用时自录 `voice.wav`，交付同样可用。
-4. **输出与规整**：`tts synthesize` 把原声写到 `工程目录/out/voice-raw*`，并自动用 ffmpeg 规整为 `工程目录/voice.wav`（48kHz 立体声 pcm_s16le，云端按 `--rate` 做 `atempo` + `adelay=550|550,apad=pad_dur=1.05`，本地做同样延迟/尾气）。不需要再手工规整；`ffprobe` 得到的时长就是 D，画面和字幕都排在 D 内。
+4. **输出与规整**：`tts synthesize` 把原声写到 `工程目录/out/cache/voice-raw*`，并自动用 ffmpeg 规整为 `工程目录/voice.wav`（48kHz 立体声 pcm_s16le，云端按 `--rate` 做 `atempo` + `adelay=550|550,apad=pad_dur=1.05`，本地做同样延迟/尾气）。不需要再手工规整；`ffprobe` 得到的时长就是 D，画面和字幕都排在 D 内。
 5. 不要反复重试云端：同一工程最多两次（含换音色）；先看 `ffprobe` 时长，语速只微调一次。
 
 偏好文件在 `~/.ch-video/preferences.json`（可用 `CH_VIDEO_PREFERENCES` 指定其他路径）：只有云端口播成功前加了 `--approved --remember` 才会记住“以后不再问”；`tts preferences` 可查看，`tts forget` 撤销。
@@ -61,7 +61,7 @@
 bl speech synthesize --list-voices --model qwen-audio-3.1-tts-flash
 bl speech synthesize --model qwen-audio-3.1-tts-flash \
   --voice longanlingxin_v3.1 --rate 1.06 --format wav \
-  --text-file 工程目录/script.txt --out 工程目录/out/voice-raw.wav
+  --text-file 工程目录/script.txt --out 工程目录/out/cache/voice-raw.wav
 ```
 
 - 实测女声 `longanlingxin_v3.1`（龙安灵心）温暖清楚，`longanfengyue_v3.1`（龙安风悦，女声，用户指定才用）自然亲切，`loongbella_v3.1`（Bella）干练；男声 `xunanchuan_v3.1`（许南川，默认男声）沉稳；`--rate 1.06–1.08` 接近短视频口播节奏。
@@ -75,8 +75,8 @@ bl speech synthesize --model qwen-audio-3.1-tts-flash \
 用 `tts synthesize` 生成 `voice.wav` 时已自动完成这一步，直接 `ffprobe` 量时长即可；只有手动调用 `bl` 或自备原始录音时才需要手工执行：
 
 ```bash
-ffprobe -v error -show_entries format=duration -of csv=p=0 工程目录/out/voice-raw.wav
-ffmpeg -y -i 工程目录/out/voice-raw.wav \
+ffprobe -v error -show_entries format=duration -of csv=p=0 工程目录/out/cache/voice-raw.wav
+ffmpeg -y -i 工程目录/out/cache/voice-raw.wav \
   -af "atempo=1.06,adelay=550|550,apad=pad_dur=1.05" \
   -ar 48000 -ac 2 -c:a pcm_s16le 工程目录/voice.wav
 ```
@@ -126,7 +126,7 @@ node kit/ch.mjs deliver 工程目录 --ratio 16:9 --fps 60 --crf 12 --workers 4 
   --vo /绝对路径/工程目录/voice.wav
 ```
 
-- 正式交付一次产出三件套：`out/final.mp4`、`out/final.mp3`（整条混音：口播 + 配乐 + 音效，48kHz 立体声 192kbps，按视频总帧数裁齐，可直接上传播客）、`out/final.srt`（UTF-8 标准 SRT）。`deliver` 的 JSON 结果里对应 `outputs.video / outputs.audio / outputs.subtitles`；下一版交付时旧的 `final.mp4 / final.mp3 / final.srt` 会一起收进 `versions/`。
+- 正式交付一次产出三件套：`out/final.mp4`、`out/final.mp3`（整条混音：口播 + 配乐 + 音效，48kHz 立体声 192kbps，按视频总帧数裁齐，可直接上传播客）、`out/final.srt`（UTF-8 标准 SRT）。`deliver` 的 JSON 结果里对应 `outputs.video / outputs.audio / outputs.subtitles`；下一版交付时旧的 `final.mp4 / final.mp3 / final.srt` 会一起收进 `out/versions/`。
 - 无声成片不生成 mp3；页面没有字幕元素且根目录没有 `subtitles.srt` 时不生成 srt；带 `--vo` 的口播片若两者都没有，`deliver` 会以 `missing-subtitles` 拦下，补齐或确实不要字幕时加 `--allow-no-subtitles`。
 - 只补字幕或改字幕：`node kit/ch.mjs subtitles 工程目录 --out 工程目录/out/extra.srt`（`--out` 可省，默认 `out/final.srt`；工程根有 `subtitles.srt` 时优先用它）。
 
@@ -134,8 +134,8 @@ node kit/ch.mjs deliver 工程目录 --ratio 16:9 --fps 60 --crf 12 --workers 4 
 
 一次看这 7 项，全部过了再交给用户：
 
-1. `out/audit.json` 的 `ok === true`，`blocking` 为空；有 error 先改再重导。
-2. `out/grid.jpg` 从头看到尾：每幕有变化，构图不空、不挤，文字压字幕或互相叠的直接改；检查底部 1/4 字幕带里没有关键内容（除了背景/装饰）。
+1. `out/report/audit.json` 的 `ok === true`，`blocking` 为空；有 error 先改再重导。
+2. `out/report/grid.jpg` 从头看到尾：每幕有变化，构图不空、不挤，文字压字幕或互相叠的直接改；检查底部 1/4 字幕带里没有关键内容（除了背景/装饰）。
 3. 场景切换有 0.1–0.15 秒叠化或遮挡，不能出现 1–2 帧整屏空白闪白。
 4. 有口播时，口播句界与字幕切换差不超过 0.15 秒；念法（数字、专名）与文字一致。没有口播时跳过这一项。
 5. 声音图 `00-sound.png`：有口播时口播清楚、每幕至少一处轻敲或重音，没有长时间静音；典型口播混音均值约 -17 到 -20 dB，峰值低于 -2.5 dB。无口播（纯画面/配乐或静音）时确认配乐/音效有层次、不突然断音；完全静音的片子不要求有声音图。

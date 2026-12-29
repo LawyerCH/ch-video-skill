@@ -30,7 +30,7 @@ node kit/ch.mjs look <工程目录> --contacts    单查光标与字幕重叠，
   --fresh           整条重画，不沿用上次留下的片段
   --labels 甲,乙     对比片上的名字，例如 参考,复刻
   --max 8           最多出几张图
-  --out <目录>      默认工程的 out/look，或成片旁的 look-<片名>
+  --out <目录>      默认工程的 out/look/check，或成片旁的 look/<片名>
 结果先打印在终端，也写进 look.md。它只提醒，不拦交付。`;
 
 const sec=t=>t.toFixed(3)+" 秒";
@@ -207,7 +207,7 @@ async function watch(video,proj,opts,dir,tag=""){
   const info=probe(video),started=performance.now();
   mkdirSync(dir,{recursive:true});
   const notes=[],map={start:0,slow:1,width:info.width,height:info.height};
-  const past=proj&&(json(join(dir,"events.json"))||json(join(proj,"out/events.json")))?.timeMap;
+  const past=proj&&(json(join(dir,"events.json"))||json(join(proj,"out/report/events.json")))?.timeMap;
   if(past&&past.sha256===sha(video))Object.assign(map,{start:past.start??0,slow:past.slow??1,width:past.stageWidth??info.width,height:past.stageHeight??info.height});
   else if(past&&proj&&Math.abs(past.width/past.height-info.width/info.height)<.01)Object.assign(map,{width:past.stageWidth??info.width,height:past.stageHeight??info.height});
   const over=join(dir,tag+"00-overview.jpg");
@@ -242,12 +242,12 @@ async function watch(video,proj,opts,dir,tag=""){
   }catch(e){notes.push("画布怎么换话题没有查成。"+String(e.stderr||e.message).trim().split("\n").at(-1).slice(0,160))}
   const cues=proj&&json(join(proj,"cues.json"));
   // A trial mixes its own effects track. A finished film has the one it was delivered with.
-  const trial=existsSync(join(dir,"stem.wav"))&&basename(video)==="now.mp4",place=trial?dir:proj&&join(proj,"out"),stem=proj&&[join(place,trial?"stem.wav":"sfx-stem.wav")].find(existsSync);
+  const trial=existsSync(join(dir,"stem.wav"))&&basename(video)==="now.mp4",cachePlace=trial?dir:proj&&join(proj,"out","cache"),reportPlace=trial?dir:proj&&join(proj,"out","report"),stem=proj&&[join(cachePlace,trial?"stem.wav":"sfx-stem.wav")].find(existsSync);
   if(info.audio||cues?.events?.length)found.push(...findSound({s,moves,map,cues,duration:info.duration,
     wave:map.start===0&&map.slow===1&&stem?await sound(stem):info.audio?await sound(video):null,notes}));
   let heard=null;
   if(info.audio||cues?.events?.length)try{
-    heard=soundPicture({proj,film:video,hasAudio:info.audio,cues,stem,used:place&&json(join(place,"audio-used.json")),events:place&&json(join(place,"events.json"))?.events,
+    heard=soundPicture({proj,film:video,hasAudio:info.audio,cues,stem,used:reportPlace&&json(join(reportPlace,"audio-used.json")),events:reportPlace&&json(join(reportPlace,"events.json"))?.events,
       vo:opts.vo&&resolve(opts.vo),map,duration:info.duration,energy,fps:s.fps,turns:turns(s,moves,info.duration),out:join(dir,tag+"00-sound.png")});
   }catch(e){notes.push("声音图没有画出来。"+String(e.message).slice(0,200))}
   // Words can only be measured from the picture when there is no page to ask.
@@ -343,16 +343,16 @@ async function compare(a,b,opts,dir,ra,rb){
   return {text:L.join("\n"),video,sheets,gone,kept,added,A,B};
 }
 
-function newest(proj){return ["out/final.mp4","out/range.mp4","out/draft.mp4"].map(p=>join(proj,p)).filter(existsSync).sort((a,b)=>statSync(b).mtimeMs-statSync(a).mtimeMs)[0]}
+function newest(proj){return ["out/final.mp4","out/cache/range.mp4","out/cache/draft.mp4"].map(p=>join(proj,p)).filter(existsSync).sort((a,b)=>statSync(b).mtimeMs-statSync(a).mtimeMs)[0]}
 // Render what the source says now. Delivered files and their records stay put.
 async function current(proj,opts,dir){
-  const now=join(dir,"now.mp4"),side=join(proj,"out/events.json"),keep=existsSync(side)?readFileSync(side):null,old=keep&&JSON.parse(keep).timeMap;
+  const now=join(dir,"now.mp4"),side=join(proj,"out/report/events.json"),keep=existsSync(side)?readFileSync(side):null,old=keep&&JSON.parse(keep).timeMap;
   const prior=json(join(dir,"events.json"))?.timeMap??old;
   const args=[proj,"--draft","--fps",opts.fps??(prior?.fpsNum&&prior?.fpsDen?prior.fpsNum+"/"+prior.fpsDen:"60"),"--out",now+".new.mp4","--entry",opts.entry];
   if(opts.ratio)args.push("--ratio",opts.ratio);
   else if(prior?.stageWidth)args.push("--width",String(prior.stageWidth),"--height",String(prior.stageHeight));
   if(opts.range)args.push("--range",opts.range);else if(opts.fresh)args.push("--fresh");
-  mkdirSync(dir,{recursive:true});
+  mkdirSync(dir,{recursive:true});mkdirSync(dirname(side),{recursive:true});
   // A trial is heard as well as seen. The sheet as it stands now, not the last delivery.
   let quiet=null;
   if(existsSync(join(proj,"cues.json"))||opts.vo){
@@ -389,7 +389,7 @@ async function main(){
     if(isFilm(x)||y)throw Error("--contacts 需要一个工程目录");
     const [start,end]=o.range?o.range.split("..").map(Number):[0];
     if(o.range&&!(start>=0&&end>start))throw Error("--range 写成 起..止");
-    const previous=json(join(x,"out/events.json"))?.timeMap;
+    const previous=json(join(x,"out/report/events.json"))?.timeMap;
     const size=!o.ratio&&previous?.stageWidth?{width:previous.stageWidth,height:previous.stageHeight}:{};
     const result=await contactScan(x,o,{start,...size},end,o.fps);
     console.log(o.json?JSON.stringify(result):result.lines.join("\n")||"未发现光标与字幕重叠");
@@ -401,7 +401,7 @@ async function main(){
   }
   if(o.cursor)throw Error("--cursor 配合 --seams 使用");
   if(y&&isFilm(x)&&isFilm(y)){
-    const dir=resolve(o.out||join(dirname(y),"look-"+basename(y,extname(y))));mkdirSync(dir,{recursive:true});
+    const dir=resolve(o.out||join(dirname(y),"look",basename(y,extname(y))));mkdirSync(dir,{recursive:true});
     const c=await compare(x,y,o,dir);
     writeFileSync(join(dir,"look.md"),c.text+"\n\n"+report(c.B));console.log(c.text+"\n\n改后逐条："+join(dir,"look.md"));return;
   }
@@ -410,7 +410,7 @@ async function main(){
   if(film&&!proj)for(const d of [dirname(film),dirname(dirname(film))])if(!proj&&existsSync(join(d,o.entry))&&/__kit__/.test(readFileSync(join(d,o.entry),"utf8"))){proj=d;guessed=true}
   if(proj&&!existsSync(join(proj,o.entry)))throw Error("工程里没有 "+o.entry);
   o.words=!!film;
-  const dir=resolve(o.out||(film?join(dirname(film),"look-"+basename(film,extname(film))):join(proj,"out/look")));
+  const dir=resolve(o.out||(film?join(dirname(film),"look",basename(film,extname(film))):join(proj,"out/look/check")));
   let fresh=null;
   if(!film){fresh=await current(proj,o,dir);film=fresh.now}
   else if(o.range){

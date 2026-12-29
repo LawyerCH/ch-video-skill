@@ -619,9 +619,9 @@ try {
     if (W % 2 !== 0 || H % 2 !== 0) {
       throw new Error(`Export width (${W}) and height (${H}) must both be even numbers for yuv420p encoding`);
     }
-    const destination = resolve(opts.out || join(root, isDraft ? "draft.mp4" : "final.mp4"));
+    const destination = resolve(opts.out || join(root, "out", isDraft ? "cache/draft.mp4" : "final.mp4"));
     if(!/\.mp4$/i.test(destination))throw Error("Expected an MP4 video destination");
-    assets.local(dirname(destination),".","mkdir");
+    await mkdir(dirname(destination), { recursive: true });
     const outPath=tx.temp(destination);
     let startT = first/FPS, endT = range?last/FPS:duration;
     if (opts.range) {
@@ -799,8 +799,8 @@ try {
     const manifest=await manifestKit.manifest(root,openBrowsers,{dependencies,signature,entry:opts.entry,dsf,stageWidth:W,stageHeight:H,start:startT,end:endT,slow:SLOW,fps:FPS,width:outW,height:outH,output:destination,exportId:randomUUID(),sha256:assets.hash(outPath),frames:totalFrames,fpsNum,fpsDen,globalFrameStart:offset+Math.round(startT*FPS)});
     if(!diagnoseOnly){
       cache?.stage(tx,dependencies,cursorEdges);
-      assets.local(root,"out","mkdir");
-      const sidecar=assets.local(root,"out/events.json","output"),sideTmp=tx.temp(sidecar);
+      assets.local(root,"out/report","mkdir");
+      const sidecar=assets.local(root,"out/report/events.json","output"),sideTmp=tx.temp(sidecar);
       manifestKit.save(sideTmp,manifest);
       tx.publish(sideTmp,sidecar);
       tx.publish(outPath,destination);

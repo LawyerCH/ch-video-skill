@@ -29,7 +29,7 @@ const samples=p=>[...new Set([p.start,Math.floor((p.start+p.end)/2),p.end-1])];
 export function planParts(root,inputs,settings,changed,fresh){
   const ranges=changedRanges(changed,settings.duration);
   const parts=splitFrames(settings.totalFrames,settings.fps,ranges);
-  const dir=assets.local(root,settings.draft?"out/.oil-draft-cache":"out/.oil-render-cache","mkdir");
+  const dir=assets.local(root,settings.draft?"out/cache/.oil-draft-cache":"out/cache/.oil-render-cache","mkdir");
   const index=assets.local(dir,"index.json","output");
   const hash=createHash("sha256").update(JSON.stringify(settings));
   hash.update(JSON.stringify([platform(),arch(),release(),version(),process.versions.node]));

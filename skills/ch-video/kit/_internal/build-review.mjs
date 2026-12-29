@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 离线审片页。视频与逐句、意见、检查项使用同一个时间轴。
-// Usage: node kit/ch.mjs build-review <project-dir> --title "Kora Launch" --video out/final.mp4 [--slow out/slow-hero.mp4] [--cmp out/cmp-directions.png] [--out review.html]
+// Usage: node kit/ch.mjs build-review <project-dir> --title "Kora Launch" --video out/final.mp4 [--slow out/slow-hero.mp4] [--cmp out/cmp-directions.png] [--out out/review.html]
 import { readFile, stat, mkdir } from "node:fs/promises";
 import { resolve, relative, dirname, join } from "node:path";
 import {tab,nav,copyButton,compose,messages,player} from "./review-ui.mjs";
@@ -23,8 +23,8 @@ const { values: opts, positionals: [dir] } = parseArgs({
     look: { type: "string" },
     spec: { type: "string", default: "VIDEO_SPEC.md" },
     storyboard: { type: "string", default: "storyboard.md" },
-    audit: { type: "string", default: "out/audit.json" },
-    out: { type: "string", default: "review.html" },
+    audit: { type: "string", default: "out/report/audit.json" },
+    out: { type: "string", default: "out/review.html" },
   },
 });
 
@@ -34,22 +34,22 @@ if (opts.help) {
     "Options:\n" +
     "  --title <text>     Page title\n" +
     "  --compare-audio <a.wav,b.wav,...>   Level-matched [ / ] tracks (project-relative or absolute)\n" +
-    "  S: out/sfx-stem.wav solo when present\n" +
+    "  S: out/cache/sfx-stem.wav solo when present\n" +
     "  --video <path>     Main video path (default: out/final.mp4)\n" +
     "  --slow <path>      Optional slow-motion clip path\n" +
     "  --cmp <path>       Optional direction comparison image\n" +
     "  --look <dir>       Folder written by ch.mjs look\n" +
     "  --spec <path>      Spec markdown path (default: VIDEO_SPEC.md)\n" +
     "  --storyboard <p>   Storyboard markdown path (default: storyboard.md)\n" +
-    "  --audit <path>     Audit JSON path (default: out/audit.json)\n" +
-    "  --out <path>       Output HTML path (default: review.html)\n" +
+    "  --audit <path>     Audit JSON path (default: out/report/audit.json)\n" +
+    "  --out <path>       Output HTML path (default: out/review.html)\n" +
     "  -h, --help         Show this help",
   );
   process.exit(0);
 }
 
 if (!dir) {
-  console.error("Usage: node kit/ch.mjs build-review <project-dir> [--title ...] [--video out/final.mp4] [--slow ...] [--cmp ...] [--out review.html]");
+  console.error("Usage: node kit/ch.mjs build-review <project-dir> [--title ...] [--video out/final.mp4] [--slow ...] [--cmp ...] [--out out/review.html]");
   process.exit(1);
 }
 
@@ -86,7 +86,7 @@ const auditRaw = await readOpt(opts.audit);
 const videoRel = await existsRel(opts.video);
 const slowRel = await existsRel(opts.slow);
 const cmpRel = await existsRel(opts.cmp);
-const seamsRel = await existsRel("out/cut-seams.jpg");
+const seamsRel = await existsRel("out/report/cut-seams.jpg");
 const looked=opts.look?await readFile(join(resolve(opts.look),"look.json"),"utf8").then(JSON.parse).catch(()=>null):null;
 // Show the viewer what to look at. Keep raw selectors and measurements for the editor.
 const language={
@@ -144,7 +144,7 @@ if (auditRaw) {
 
 // Keep local file:// reviews usable without fetch/CORS or a local web server.
 // WAVs are copied byte for byte. The main clip keeps its native playback clock.
-const stem=await existsRel("out/sfx-stem.wav");
+const stem=await existsRel("out/cache/sfx-stem.wav");
 const alternatives=opts["compare-audio"]?.split(",").map(x=>x.trim())||[];
 function measure(path){
   const run=spawnSync("ffmpeg",["-hide_banner","-nostats","-i",path,"-vn","-af","ebur128=framelog=verbose","-f","null","-"],{encoding:"utf8"});
@@ -159,7 +159,7 @@ if(compare&&videoRel){
   const copy=spawnSync("ffmpeg",["-v","error","-i",resolve(root,opts.video),"-map","0:a:0","-c:a","copy","-movflags","+frag_keyframe+empty_moov","-f","mp4","-"],{maxBuffer:128*1024**2});
   if(copy.status===0)tracks[0].bytes=copy.stdout.toString("base64");
 }
-for(const rel of [...alternatives,...(stem?["out/sfx-stem.wav"]:[])]){
+for(const rel of [...alternatives,...(stem?["out/cache/sfx-stem.wav"]:[])]){
   const path=resolve(root,rel);
   tracks.push({name:basename(path),lufs:measure(path),bytes:(await readFile(path)).toString("base64")});
 }

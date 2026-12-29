@@ -60,7 +60,7 @@ const usage = [
   "          按节奏谱或画面里的点击、拖放等动作写好 cues.json，保留手写清单",
   "出成片    node kit/ch.mjs deliver <PROJ> [--ratio 16:9] [--fps 60] [--crf 12] [--vo <WAV> | --premix <audio>] [--workers 1..8] [--fresh]",
   "          成片 out/final.mp4、播客音频 out/final.mp3（有声音时）和字幕 out/final.srt，外加审片页和署名。",
-  "          再出一次时，上一版自动收进 versions/，没变的片段接着用，--fresh 整条重画",
+  "          再出一次时，上一版自动收进 out/versions/，没变的片段接着用，--fresh 整条重画",
   "单出字幕  node kit/ch.mjs subtitles <PROJ> [--out out/final.srt]",
   "口播合成  node kit/ch.mjs tts estimate <PROJ>",
   "          默认不合成人物配音；仅用户明确要求配音时：先算费用/耗时给用户选，默认男声（--gender male），用户指定女声才用 --gender female",
@@ -72,17 +72,17 @@ const usage = [
 const hints = {
   arguments:"核对命令、项目目录及画幅，运行 node kit/ch.mjs --help。",
   assets:"核对 assets.manifest.json 的本地文件、摘要和授权状态，修正后重新核验。",
-  version:"上一版没能收进 versions/，核对目录权限。",
+  version:"上一版没能收进 out/versions/，核对目录权限。",
   style:"核对 --style 目录及其中的 style.tokens.json，检查风格包校验结果。",
   lint:"根据静态检查提示修改 index.html 或脚本。",
   smoke:"检查入口脚本、window.DURATION 与 renderAt(t)，确认 Chrome 可用。",
-  "dom-check":"按时间码核对文字、裁切和操作位置，查看 out/dom-audit.json。",
+  "dom-check":"按时间码核对文字、裁切和操作位置，查看 out/report/dom-audit.json。",
   audio:"核对 cues.json 的时刻、音源和 --vo 文件，确认 ffmpeg 可读。",
   "audio-mux":"核对混音时长、输出帧数与 ffmpeg 的封装日志。",
   "vo-mux":"核对原声长度、采样率及视频帧数。",
-  audit:"按 out/qa-summary.md 和 out/audit.json 的问题码逐镜复查。",
-  "draft-audit":"核对 out/draft-audit.json 的警告与时间码，修正后重跑草检。",
-  credits:"保留导出文件，核对素材清单与 out/audio-used.json，修复后用 node kit/ch.mjs assets credits 补署名。"
+  audit:"按 out/report/qa-summary.md 和 out/report/audit.json 的问题码逐镜复查。",
+  "draft-audit":"核对 out/report/draft-audit.json 的警告与时间码，修正后重跑草检。",
+  credits:"保留导出文件，核对素材清单与 out/report/audio-used.json，修复后用 node kit/ch.mjs assets credits 补署名。"
 };
 let stage = "arguments", command, root, completed = false, undo;
 const args = process.argv.slice(2);
@@ -158,12 +158,12 @@ async function main() {
   // The last delivery is kept. It moves aside for the new one and comes back if that fails.
   stage = "version";
   if (command==="deliver") {
-    const old = ["out/final.mp4","out/final.mp3","out/final.srt","review.html","CREDITS.md"].filter(p=>inspect(join(root,p)));
+    const old = ["final.mp4","final.mp3","final.srt","review.html","CREDITS.md"].filter(p=>inspect(join(root,"out",p)));
     if (old.length) {
-      let n = 1; while (existsSync(join(root,"versions","v"+n))) n++;
-      const shelf = join(root,"versions","v"+n);
+      let n = 1; while (existsSync(join(root,"out","versions","v"+n))) n++;
+      const shelf = join(root,"out","versions","v"+n);
       mkdirSync(shelf,{recursive:true});
-      const moved = old.map(p=>[join(root,p),join(shelf,p.replace("out/",""))]);
+      const moved = old.map(p=>[join(root,"out",p),join(shelf,p)]);
       for (const [from,to] of moved) renameSync(from,to);
       undo = () => { for (const [from,to] of moved) if (!existsSync(from)) renameSync(to,from); try { rmdirSync(shelf) } catch { /* something new was kept there */ } };
     }
@@ -171,7 +171,7 @@ async function main() {
   stage = "export";
   const result = run("deliver.mjs",argv);
   completed = true;
-  result.outputs.qa = join(root,"out/qa-summary.md");
+  result.outputs.qa = join(root,"out/report/qa-summary.md");
   if (command==="deliver") {
     stage = "credits";
     const receipt = run("assets.mjs",["credits",root]);
@@ -196,7 +196,7 @@ catch (e) {
   const hint = hints[stage] || "检查该阶段日志和首个报错时刻，修好再跑一次。";
   const error = e.message.slice(0,1200);
   const code = d.issue?.code ?? d.issue?.rule ?? d.warnings?.[0]?.split(":")[0] ?? e.code ?? stage;
-  const qa = root && d.mode ? join(root,"out/qa-summary.md") : undefined;
+  const qa = root && d.mode ? join(root,"out/report/qa-summary.md") : undefined;
   const pending = skip+(command==="deliver"&&!completed?"，未生成署名":"");
   console.error("["+stage+"] "+error+"\n"+hint+" "+pending+"。");
   const status=d.blocking?.length||d.incomplete?.length?d:classify({issues:[{

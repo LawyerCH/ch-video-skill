@@ -3,7 +3,7 @@ import {existsSync,readFileSync} from "node:fs";
 import {join} from "node:path";
 const time=s=>s.replace(",",".").split(":").reduce((a,b)=>60*a+Number(b),0);
 export function scriptCues(root){
-  for(const source of ["timing.json","subtitles.srt","字幕.srt","分屏字幕.srt","out/subtitles.srt","events.json","out/events.json"]){
+  for(const source of ["timing.json","subtitles.srt","字幕.srt","分屏字幕.srt","out/subtitles.srt","events.json","out/report/events.json"]){
     const path=join(root,source);
     if(!existsSync(path))continue;
     let data,rows;

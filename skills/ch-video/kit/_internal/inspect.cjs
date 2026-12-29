@@ -90,7 +90,7 @@ async function inspect({request:r,primary,info,W,H,FPS,root}){
   }
   const cues=json(join(root,"cues.json"))?.events||[];
   if(!info?.events?.length){
-    const recorded=json(join(root,"out/events.json"));
+    const recorded=json(join(root,"out/report/events.json"));
     if(recorded?.events?.length) info=recorded;
   }
   const events=info?.events?.length?info.events:cues.filter(c=>Number.isFinite(c.at)).map((c,i)=>({
